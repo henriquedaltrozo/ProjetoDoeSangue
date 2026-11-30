@@ -5,7 +5,7 @@
 # O workspace é instalado com o lockfile único (pnpm-lock.yaml), mas só as dependências deste serviço
 # (services/auth/package.json). A imagem final leva apenas as dependências de produção (pnpm deploy --prod).
 
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 RUN corepack enable
@@ -39,7 +39,7 @@ COPY services/auth ./services/auth
 WORKDIR /app/services/auth
 RUN pnpm exec nest build
 
-FROM node:20-alpine AS runtime
+FROM node:24-alpine AS runtime
 WORKDIR /app/services/auth
 ENV NODE_ENV=production
 COPY --from=prod-deps /prod/node_modules ./node_modules
