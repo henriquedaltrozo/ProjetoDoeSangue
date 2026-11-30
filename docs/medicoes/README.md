@@ -12,10 +12,16 @@ critério de aceitação e um instrumento aqui. Os resultados brutos (`resultado
 | H5 | itens da lista de verificação da LGPD atendidos e demonstrados | `lgpd-h5.js` | `resultados-h5.json` | sim |
 | Todas | situação de cada hipótese segundo os critérios | `sintese.js` | `resultados-sintese.json` | não (lê os resultados) |
 
-Os resultados de H4 e H5 foram medidos em 15/11/2026 e o de capacidade em 17/11/2026, em Ubuntu 24.04, 2 núcleos, 8 GB,
-Node.js 22, PostgreSQL 16 e Redis 7, com os serviços de elegibilidade, agendamento e notificação em modo de teste
-(`env-teste.sh`), cada um com banco próprio, recriado vazio antes de cada configuração. Gateway e auth não participam: os
-tokens JWT são emitidos pelos scripts com o `JWT_SECRET` de teste. Os valores de segredo dos scripts são só de teste.
+Os resultados de H4, capacidade e H5 foram medidos em 30/11/2026, às 01h28 (Brasília), sobre o código com os dados de
+saúde cifrados (migration `1763300000000-encrypt-health-data`), a versão do termo obrigatória, o motivo do cancelamento
+cifrado, a conferência do termo do responsável no check-in e o fluxo de exclusão corrigido, já com o projeto padronizado
+no Node 24 (`.nvmrc`). O ambiente foi o WSL2 (kernel 6.6) com Ubuntu 24.04.4, limitado a 2 núcleos e 8 GB pelo
+`.wslconfig` (`processors=2`, `memory=8GB`), num host Windows 11 com AMD Ryzen 5 5600, com Node.js 24.22 (NodeSource
+`node_24.x`), PostgreSQL 16.15 e Redis 7.0.15 instalados no próprio Ubuntu e o Docker Desktop fechado. Os serviços de
+elegibilidade, agendamento e notificação rodaram em modo de teste (`env-teste.sh`), cada um com banco próprio, recriado
+vazio antes de cada configuração, a partir de uma cópia do projeto no disco do Linux (não em `/mnt/c`, sem o `.env`),
+instalada com o lockfile e compilada antes da medição. Gateway e auth não participam: os tokens JWT são emitidos pelos
+scripts com o `JWT_SECRET` de teste. Os valores de segredo dos scripts são só de teste.
 
 ## H1 a H3 (sem serviços, na raiz do repositório)
 
@@ -55,4 +61,15 @@ node sintese.js                        # situação de H1 a H5
 O `lgpd-h5.js` consulta o banco com `psql` (usuário `eligibility_svc`). A síntese considera H5 parcialmente sustentada
 enquanto algum item confirmar uma limitação declarada (hoje nenhum item o faz).
 
-Última medição: 18/11/2026, com os identificadores cifrados. H4: p95 da confirmação de 340 a 592 ms (limite padrão) e de 340 a 551 ms (limite elevado); entrega de até 21,2 s no padrão e 9,7 s no elevado; 600/600 mensagens em cada configuração; capacidade: 5 aceitas e 15 recusadas. H5: 29 de 29 itens com o resultado esperado (H5 sustentada).
+Os serviços também leem o `.env` da raiz do repositório. Por isso o `env-teste.sh` zera `SMTP_USER` e `SMTP_PASSWORD`:
+sem isso, credenciais de um SMTP real guardadas no `.env` seriam usadas contra o servidor de captura, que não aceita login,
+e nenhum e-mail chegaria (erro "535 Authentication not implemented" no log do notification-service).
+
+Última medição: 30/11/2026, às 01h28, sobre o código descrito acima. H4: p95 da confirmação nas execuções simultâneas de
+305 a 375 ms (limite padrão) e de 298 a 571 ms (limite elevado), contra 16 ms nas sequenciais; mediana da confirmação
+nas simultâneas de 259 a 536 ms; mediana da entrega da confirmação de 9,4 a 9,6 s (padrão) e de 5,2 a 5,5 s (elevado);
+última mensagem entre 19,4 e 19,7 s nas simultâneas do padrão (19,9 s na sequencial) e entre 9,4 e 9,7 s nas simultâneas
+do elevado (9,0 s na sequencial); 600/600 mensagens em cada configuração, sem perda nem duplicidade; capacidade: 5
+aceitas e 15 recusadas. H5: 29 de 29 itens com o resultado esperado (H5 sustentada). H1 a H3 foram gerados de novo no
+mesmo dia, com Node.js 24: 10 de 12 requisitos (83,3%), 57 de 57 casos da norma em 3 execuções, suíte de elegibilidade
+com 268 testes em 31 arquivos, e 10 para 6 etapas manuais.

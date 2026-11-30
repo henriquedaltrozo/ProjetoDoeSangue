@@ -7,11 +7,13 @@ Versão vigente: **2026-11-18** (`CONSENT_TERM_VERSION`, em `backend/shared/src/
 
 ## Como a versão é usada
 
-- O cadastro (`POST /auth/register` e `POST /donors`) aceita o campo opcional `consentTermVersion`. Se for omitido, vale a
-  versão vigente. Se citar outra versão, o cadastro é recusado (HTTP 400) e o doador precisa ler o termo atual.
+- O cadastro (`POST /auth/register` e `POST /donors`) exige o campo `consentTermVersion`, com a versão do termo que o doador
+  viu: a aplicação web envia a versão exibida na página "Como usamos seus dados" (`frontend/src/shared/lib/consent.ts`). Sem
+  o campo, ou com outra versão, o cadastro é recusado (HTTP 400), e assim o registro prova qual termo foi aceito.
 - O doador é gravado com `healthDataConsentAt` (data e hora), `consentTermVersion`, `healthDataLegalBasis` e
   `personalDataLegalBasis`. Cadastros anteriores a essa versão ficam com os três últimos campos nulos.
-- Ao mudar o texto abaixo, altere a constante `CONSENT_TERM_VERSION` e acrescente a nova versão neste arquivo, mantendo as
+- Ao mudar o texto abaixo, altere a constante `CONSENT_TERM_VERSION` no backend e no frontend (um teste falha se elas
+  divergirem) e acrescente a nova versão neste arquivo, mantendo as
   anteriores para que se saiba o que cada doador aceitou.
 
 ## Bases legais gravadas

@@ -3,7 +3,7 @@ const SECRET='h4-test-secret-0123456789abcdef-0123456789',KEY='h4-internal-key',
 const b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 const jwt=p=>{const h=b64({alg:'HS256',typ:'JWT'}),b=b64({...p,iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+3600});return `${h}.${b}.${crypto.createHmac('sha256',SECRET).update(`${h}.${b}`).digest('base64url')}`};
 const call=async(m,u,tok,body,hdr={})=>{const r=await fetch(E+u,{method:m,headers:{'content-type':'application/json',...(tok?{authorization:'Bearer '+tok}:{}),...hdr},body:body?JSON.stringify(body):undefined});const t=await r.text();let b;try{b=JSON.parse(t)}catch{b=t}return{s:r.status,b}};
-const base=(i,extra={})=>({userId:crypto.randomUUID(),completeName:'Titular '+i,cpf:String(50000000000+i*977+Date.now()%100).slice(0,11),birthDate:'1992-05-20',sex:'F',phone:'55988887777',email:`h5_${i}@t.local`,weightKg:61.5,...extra});
+const base=(i,extra={})=>({userId:crypto.randomUUID(),completeName:'Titular '+i,cpf:String(50000000000+i*977+Date.now()%100).slice(0,11),birthDate:'1992-05-20',sex:'F',phone:'55988887777',email:`h5_${i}@t.local`,weightKg:61.5,consentTermVersion:'2026-11-18',...extra});
 const mk=async(i)=>{const d=base(i,{healthDataConsent:true});const r=await call('POST','/donors',null,d,{'x-internal-api-key':KEY});return{userId:d.userId,id:r.b.id,cpf:d.cpf,name:d.completeName,email:d.email,tok:jwt({sub:d.userId,email:d.email,role:'donor',donorId:r.b.id,emailVerified:true})}};
 const sql=q=>execFileSync('psql',['-h','127.0.0.1','-U','eligibility_svc','-d','eligibility_db','-At','-c',q],{env:{...process.env,PGPASSWORD:'eligibility_svc'}}).toString().trim();
 (async()=>{

@@ -1,16 +1,7 @@
-// Síntese de H1 a H5: lê os resultados-*.json desta pasta e aplica os critérios de aceitação do TCC
-// (capítulo 4). Uma hipótese é "sustentada" quando todos os critérios são atendidos e "parcialmente
-// sustentada" quando apenas parte deles é. Uso:
-//   node docs/medicoes/sintese.js
-// Antes, gere os resultados: h1-cobertura.js, h2-correcao.js e h3-etapas.js (não precisam dos serviços);
-// carga-h4.js, capacidade.js e lgpd-h5.js (precisam dos serviços em execução, ver README.md).
-// Resultado em docs/medicoes/resultados-sintese.json.
 const fs = require('node:fs');
 const path = require('node:path');
 const { gravar } = require('./lib-norma');
 
-// Critérios de H4 (capítulo 4): p95 da confirmação <= 1000 ms, entrega de todas as mensagens em até 10 s e
-// nenhuma mensagem perdida ou duplicada, com 50 agendamentos simultâneos.
 const LIMITE_P95_MS = 1000;
 const LIMITE_ENTREGA_MS = 10_000;
 
@@ -85,15 +76,11 @@ function main() {
     ],
   });
 
-  // H4: o critério vale para a configuração padrão do serviço de notificação; a configuração com limite
-  // elevado isola o custo do sistema do custo do limitador e é relatada à parte.
   const h4Padrao = h4PorConfiguracao('limite padrão (5 e-mails/s)', padrao);
   const h4Elevado = h4PorConfiguracao('limite elevado (50 e-mails/s)', elevado);
   const capacidadeOk = { nome: 'capacidade da unidade nunca excedida', valor: `${capacidade.aceitas} aceitas e ${capacidade.recusadas} recusadas para ${capacidade.capacidade} vagas`, ok: capacidade.sustentado };
   hipoteses.push({ id: 'H4', criterios: [...h4Padrao.criterios, capacidadeOk], detalhe: { padrao: h4Padrao, elevado: h4Elevado } });
 
-  // H5: todos os itens aprovados e nenhuma limitação conhecida. Os itens que confirmam uma limitação
-  // declarada passam no teste (a limitação existe, como relatado), mas impedem a conformidade plena.
   const limitacoes = h5.filter((i) => /limitação declarada/i.test(i.item));
   const reprovados = h5.filter((i) => !i.ok);
   hipoteses.push({

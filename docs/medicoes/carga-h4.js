@@ -1,4 +1,3 @@
-// Medição da H4: N agendamentos simultâneos -> latência de confirmação (p95) e entrega do e-mail (SMTP sink).
 const crypto = require('crypto'); const fs = require('fs');
 const SECRET = 'h4-test-secret-0123456789abcdef-0123456789', KEY = 'h4-internal-key';
 const ELIG = 'http://127.0.0.1:3002', SCHED = 'http://127.0.0.1:3003';
@@ -14,7 +13,7 @@ async function mkDonor(tag) {
   const i = ++seq; const userId = crypto.randomUUID();
   const cpf = String(10000000000 + i * 7919 + Date.now() % 1000).slice(0, 11);
   const r = await api(`${ELIG}/donors`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-internal-api-key': KEY },
-    body: JSON.stringify({ userId, completeName: `Doador Teste ${tag}-${i}`, cpf, birthDate: '1995-03-10', sex: 'M', phone: '55999990000', email: `d${tag}${i}@teste.local`, weightKg: 75, healthDataConsent: true }) });
+    body: JSON.stringify({ userId, completeName: `Doador Teste ${tag}-${i}`, cpf, birthDate: '1995-03-10', sex: 'M', phone: '55999990000', email: `d${tag}${i}@teste.local`, weightKg: 75, healthDataConsent: true, consentTermVersion: '2026-11-18' }) });
   if (r.status >= 300) throw new Error('donor ' + r.status + JSON.stringify(r.body));
   return { donorId: r.body.id, userId, email: `d${tag}${i}@teste.local` };
 }
@@ -26,7 +25,7 @@ async function mkDonor(tag) {
   const unitId = unit.body.id;
   const results = [];
   for (let run = 0; run <= RUNS; run++) {
-    const sequential = run === 0;                    // run 0 = linha de base sequencial
+    const sequential = run === 0;
     const donors = []; for (let k = 0; k < N; k++) donors.push(await mkDonor(`r${run}`));
     const slot = new Date(Math.ceil((Date.now() + (3 + run) * 3600e3) / 3600e3) * 3600e3).toISOString();
     const send = async (d) => {
@@ -42,10 +41,10 @@ async function mkDonor(tag) {
     const emails = new Set(ok.map((x) => x.d.email));
     const strip = (t) => t.replace(/.*<|>.*/g, '');
     const mine = () => readMails().filter((m) => m.to && emails.has(strip(m.to)));
-    const expected = 2 * ok.length;                         // confirmação do agendamento + lembrete
+    const expected = 2 * ok.length;
     const waitUntil = Date.now() + 240000;
     while (mine().length < expected && Date.now() < waitUntil) await new Promise((r) => setTimeout(r, 500));
-    await new Promise((r) => setTimeout(r, 4000));           // detecta duplicidades tardias
+    await new Promise((r) => setTimeout(r, 4000));
     const mails = mine();
     const first = (kind) => { const m = new Map(); for (const x of mails) if (x.subject.startsWith(kind) && !m.has(strip(x.to))) m.set(strip(x.to), x.t); return m; };
     const book = first('Agendamento confirmado'), rem = first('Lembrete');

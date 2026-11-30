@@ -1,10 +1,3 @@
-// H3: etapas manuais anteriores à coleta. Conta as etapas manuais do processo atual e do processo com o
-// sistema (processo-h3.json) e confere a segunda condição: toda verificação de H1 implementada fica em uma
-// etapa decidida no agendamento, isto é, antes da ida do doador ao hemocentro. Uso:
-//   node docs/medicoes/h3-etapas.js
-// Resultado em docs/medicoes/resultados-h3.json. Usa a situação dos requisitos registrada em
-// rastreabilidade.json. É uma inferência a partir de documentos públicos, não uma medição de tempo.
-// Sai com código 1 se H3 não for sustentada.
 const { ler, gravar } = require('./lib-norma');
 
 function main() {
@@ -13,7 +6,6 @@ function main() {
   const manuaisAtual = processo.etapas.filter((e) => e.atual === 'manual').length;
   const manuaisSistema = processo.etapas.filter((e) => e.sistema === 'manual').length;
 
-  // Requisitos de H1 implementados (contam para a segunda condição); os parciais só registram declaração.
   const implementados = rastreabilidade.requisitos.filter((r) => r.situacao === 'implementado').map((r) => r.id);
   const noAgendamento = new Set(processo.etapas.flatMap((e) => e.h1 ?? []));
   const semEtapa = implementados.filter((id) => !noAgendamento.has(id));

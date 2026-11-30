@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-11-18T04:52:18.088Z",
+  "geradoEm": "2026-11-30T04:33:35.317Z",
   "hipoteses": [
     {
       "id": "H1",
@@ -44,12 +44,12 @@
       "criterios": [
         {
           "nome": "p95 da confirmação <= 1000 ms",
-          "valor": "592 ms",
+          "valor": "375 ms",
           "ok": true
         },
         {
           "nome": "entrega de todas as mensagens em até 10 s",
-          "valor": "21,2 s",
+          "valor": "19,9 s",
           "ok": false
         },
         {
@@ -67,8 +67,8 @@
         "padrao": {
           "configuracao": "limite padrão (5 e-mails/s)",
           "execucoes": 6,
-          "p95ConfirmacaoMaxMs": 592,
-          "entregaMaxMs": 21221,
+          "p95ConfirmacaoMaxMs": 375,
+          "entregaMaxMs": 19937,
           "mensagensEsperadas": 600,
           "mensagensRecebidas": 600,
           "duplicadas": 0,
@@ -76,12 +76,12 @@
           "criterios": [
             {
               "nome": "p95 da confirmação <= 1000 ms",
-              "valor": "592 ms",
+              "valor": "375 ms",
               "ok": true
             },
             {
               "nome": "entrega de todas as mensagens em até 10 s",
-              "valor": "21,2 s",
+              "valor": "19,9 s",
               "ok": false
             },
             {
@@ -94,8 +94,8 @@
         "elevado": {
           "configuracao": "limite elevado (50 e-mails/s)",
           "execucoes": 6,
-          "p95ConfirmacaoMaxMs": 551,
-          "entregaMaxMs": 9651,
+          "p95ConfirmacaoMaxMs": 571,
+          "entregaMaxMs": 9728,
           "mensagensEsperadas": 600,
           "mensagensRecebidas": 600,
           "duplicadas": 0,
@@ -103,7 +103,7 @@
           "criterios": [
             {
               "nome": "p95 da confirmação <= 1000 ms",
-              "valor": "551 ms",
+              "valor": "571 ms",
               "ok": true
             },
             {

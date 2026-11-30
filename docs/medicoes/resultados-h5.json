@@ -46,17 +46,17 @@
   },
   {
     "item": "Peso e tipo sanguíneo cifrados em repouso (AES-256-GCM)",
-    "res": "peso=gcm:0rY/zHhZOD4P+s…; tipo=gcm:uAQxDDz/…",
+    "res": "peso=gcm:GwnEuQ24ff/fW0…; tipo=gcm:goJgklQE…",
     "ok": true
   },
   {
     "item": "CPF, nome, nascimento, telefone e e-mail cifrados em repouso (AES-256-GCM)",
-    "res": "completeName=gcm:jl65…; cpf=gcm:HZYU…; birthDate=gcm:A7XH…; phone=gcm:667i…; email=gcm:lapR…; valores em claro na linha: 0",
+    "res": "completeName=gcm:5YdZ…; cpf=gcm:7eE+…; birthDate=gcm:9L+C…; phone=gcm:cXB7…; email=gcm:vm6D…; valores em claro na linha: 0",
     "ok": true
   },
   {
     "item": "Unicidade e busca do CPF por índice cego (HMAC), sem o CPF em claro",
-    "res": "cpfIndex=9629561eeefe…; contém o CPF: false",
+    "res": "cpfIndex=0ed05a0d3ad0…; contém o CPF: false",
     "ok": true
   },
   {
@@ -96,7 +96,7 @@
   },
   {
     "item": "Nome do responsável legal (terceiro) cifrado em repouso",
-    "res": "HTTP 201; valor=gcm:vDwWdFEK…",
+    "res": "HTTP 201; valor=gcm:W9DPs/R+…",
     "ok": true
   },
   {
@@ -111,7 +111,7 @@
   },
   {
     "item": "Consentimento registrado com data e hora no cadastro",
-    "res": "healthDataConsentAt=2026-11-18 04:51:14.409+00",
+    "res": "healthDataConsentAt=2026-11-30 01:31:28.01-03",
     "ok": true
   },
   {
@@ -136,7 +136,7 @@
   },
   {
     "item": "Dados identificantes descaracterizados após anonimização",
-    "res": "nome=Doador anonimizado; cpf=213ed27dcdc; e-mail=anon-882fe137-67fc-43f2-9d87-105a1b7e1570@anonymized.local",
+    "res": "nome=Doador anonimizado; cpf=x9c909bbd03; e-mail=anon-afceaaff-6099-49ec-ac1e-30079a496c79@anonymized.local",
     "ok": true
   },
   {

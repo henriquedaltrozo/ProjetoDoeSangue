@@ -1,6 +1,6 @@
 {
   "hipotese": "H2",
-  "executadoEm": "2026-11-18T04:52:13.803Z",
+  "executadoEm": "2026-11-30T04:33:23.844Z",
   "casos": 57,
   "aprovados": 57,
   "acertoPercentual": 100,
@@ -58,9 +58,9 @@
   ],
   "sustentada": true,
   "suiteElegibilidade": {
-    "arquivos": 30,
-    "testes": 250,
-    "aprovados": 250,
+    "arquivos": 31,
+    "testes": 268,
+    "aprovados": 268,
     "falhas": 0
   }
 }

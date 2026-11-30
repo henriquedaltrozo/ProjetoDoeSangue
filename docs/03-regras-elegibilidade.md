@@ -186,9 +186,10 @@ uma data em que ele ainda estaria inapto.
 
 ## O que fica de fora (trabalho futuro)
 
-- Conferência do termo de consentimento do responsável: o sistema registra a declaração, avisa o
-  doador e sinaliza o agendamento para a unidade, mas o termo assinado é conferido no hemocentro, no
-  dia da doação.
+- Verificação do termo do responsável pelo próprio sistema: ele registra a declaração, oferece o modelo
+  do termo, avisa o doador e só aceita o check-in do menor depois que a equipe declara ter conferido o
+  termo e a cópia do documento do responsável (guardando quem e quando). O documento assinado é apresentado em papel e conferido no
+  hemocentro, a cada doação; o sistema não o recebe nem o guarda.
 - Comprovação do histórico de doações declarado (doação antes dos 60, doador regular, última
   doação): o sistema confia na declaração do doador.
 - Diferenciação entre doação de sangue total e por aférese (a modelagem atual não distingue tipos

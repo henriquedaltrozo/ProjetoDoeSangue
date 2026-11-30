@@ -1,4 +1,3 @@
-// Servidor SMTP de teste: registra o instante de recebimento de cada mensagem.
 const { SMTPServer } = require('smtp-server');
 const { simpleParser } = require('mailparser');
 const fs = require('fs');

@@ -198,6 +198,10 @@ ficam registradas como evolução em [Limites conhecidos](#6-limites-conhecidos)
   reativa eventos em `FAILURE` após 1 h de espera, até 3 vezes. Passando disso o evento fica em `FAILURE`
   e cada ciclo registra um log `ALERTA`; um admin vê `GET /outbox/failures` e devolve o evento à fila
   com `POST /outbox/:id/reprocess` depois de corrigir a causa.
+- **Reservas abandonadas**: o agendamento nasce `SCHEDULED` (já ocupando a vaga) e só muda de estado
+  quando a avaliação de elegibilidade volta. Se o processo cair nesse meio-tempo, um job (a cada
+  minuto) apaga as reservas que ficaram mais de 5 minutos em `SCHEDULED`, liberando a vaga e o doador
+  (`ReleaseStaleReservationsUseCase`; desligável com `STALE_RESERVATIONS_JOB_ENABLED=false`).
 - **Retry nos jobs** (BullMQ): 10 tentativas com backoff exponencial a partir de 30 s (cerca de 4 h no total), 5 jobs ao mesmo tempo. Cada envio grava `SENT` ou `FAILURE`;
   se algum falhar, o worker relança e o BullMQ tenta de novo, mas só reenvia a quem ainda não recebeu
   naquele job (`EmailNotifier` consulta o log), então campanhas não geram e-mail duplicado.
@@ -267,8 +271,9 @@ ficam registradas como evolução em [Limites conhecidos](#6-limites-conhecidos)
   esses; se o scheduling não responder, a rotina falha e tenta de novo no próximo ciclo (a cada 15 min), sem enviar
   nada pela metade.
 - **Limite de requisições nas rotas públicas dos e-mails**: o descadastro (`POST /donors/alerts/unsubscribe`) aceita
-  20 requisições / 15 min por IP e o webhook do provedor, 300 / min (`@nestjs/throttler`, com `trust proxy` para
-  ler o IP real repassado pelo gateway).
+  20 requisições / 15 min por IP, a confirmação de presença pelo link (`POST /appointments/confirm-attendance`), 20 /
+  15 min, e o webhook do provedor, 300 / min (`@nestjs/throttler`, com `trust proxy` para ler o IP real repassado pelo
+  gateway).
 - **Acompanhamento pelo admin**: o notification-service passa a ser alcançável pelo gateway (prefixo `/notifications`)
   só para a tela "E-mails" do painel (JWT de admin): registro de envios (e-mails mascarados), falhas definitivas com
   botão de reenviar e endereços bloqueados com botão de desbloquear. O notification-service precisa do `JWT_SECRET`.
@@ -283,7 +288,7 @@ ficam registradas como evolução em [Limites conhecidos](#6-limites-conhecidos)
   data da doação e a idade do doador são calculados em `America/Sao_Paulo`, independentemente do fuso do
   servidor; instantes continuam em UTC.
 - **Sessão**: a rotação do refresh token é atômica (só uma requisição concorrente vence), e reapresentar um
-  token revogado há mais de 10 s (tolerância para várias abas) revoga todas as sessões do usuário. A
+  token já revogado, a qualquer tempo, revoga todas as sessões do usuário. A
   redefinição de senha consome o token, troca a senha e revoga as sessões numa única transação.
 
 ## 4. Segurança
@@ -305,7 +310,8 @@ ficam registradas como evolução em [Limites conhecidos](#6-limites-conhecidos)
 - **JWT**: assinado e validado só com HS256 (o algoritmo é fixado nos dois lados).
 - **Revogação do token de acesso**: desativar um admin, excluir a conta, trocar a senha ou detectar o reuso de um refresh
   token grava no Redis o instante da revogação do usuário; o `JwtStrategy` de todos os serviços recusa tokens emitidos antes
-  dele. Assim o acesso acaba na hora, não só quando o token de 15 min expira. Se o Redis estiver fora do ar, a checagem deixa
+  dele ou no mesmo segundo (o `iat` do JWT só tem segundos inteiros, então um login nesse mesmo segundo precisa ser
+  repetido). Assim o acesso acaba na hora, não só quando o token de 15 min expira. Se o Redis estiver fora do ar, a checagem deixa
   passar (com aviso no log) e o token vale até expirar, como antes.
 - **E-mail de login**: gravado em minúsculas e comparado sem diferenciar maiúsculas.
 - **Senhas**: no máximo 72 bytes (o bcrypt ignoraria o resto). Pedir de novo a redefinição invalida os links anteriores, e o
@@ -313,9 +319,13 @@ ficam registradas como evolução em [Limites conhecidos](#6-limites-conhecidos)
 - **`x-request-id`**: um valor recebido fora do formato (até 128 caracteres de letras, dígitos, `.`, `_`, `:` e `-`) é
   trocado por um novo antes de ir para os logs e para as chamadas internas.
 - **Busca de doadores**: por CPF completo (índice cego) ou por palavras inteiras do nome; não há `ILIKE` sobre dados pessoais, que ficam cifrados.
-- **Criptografia de colunas**: AES-256-GCM (ver docs/01, seção 8). Na cifra determinística (tipo sanguíneo), o IV vem de
-  uma subchave derivada da chave principal, e não da própria chave (a mesma chave não serve ao HMAC e ao AES); a migration
-  `1762100000000-reencrypt-blood-type` regravou os valores do formato anterior.
+- **Criptografia de colunas**: AES-256-GCM com IV aleatório em todas as colunas cifradas (ver docs/01, seção 8), inclusive
+  os dados de saúde e de histórico do doador, das inaptidões e das avaliações (migration
+  `1763300000000-encrypt-health-data`). O filtro por tipo sanguíneo das campanhas usa o índice cego `bloodTypeIndex`, e o
+  filtro "inaptidão em vigor na data" é feito no código, porque as datas ficam cifradas.
+- **Exclusão durante um envio**: se a conta for excluída enquanto um e-mail dela está sendo enviado, o notification-service
+  confere de novo depois de gravar o registro do envio e o apaga também (`EmailNotifier`), para que nenhum registro com
+  dado pessoal sobre à exclusão.
 - **Swagger**: `/docs` fica desligado com `NODE_ENV=production`; `SWAGGER_ENABLED=true|false` força o valor em qualquer ambiente.
 - **Segredos em produção**: com `NODE_ENV=production`, a validação de ambiente recusa segredos de exemplo, curtos ou uma
   `DATA_ENCRYPTION_KEY` fora do formato de 32 bytes (`shared/src/infrastructure/config/production-secrets.ts`). O

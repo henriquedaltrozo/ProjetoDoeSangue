@@ -1,16 +1,7 @@
-// H2: correção do motor de regras, A = classificações corretas / casos x 100, que deve ser 100%.
-// Executa a suíte da norma (assess-eligibility.norma.spec.ts), que traz os casos derivados dos arts. 38 a 40
-// por análise de valor-limite, e conta os casos aprovados por grupo. Uso (na raiz do repositório):
-//   node docs/medicoes/h2-correcao.js [--repeticoes=N] [--suite] [--md] [--jest-json=<arquivo>]
-// --repeticoes=N executa a suíte N vezes (H2 exige 100% em todas as execuções; padrão 3).
-// --suite também executa a suíte completa do serviço de elegibilidade e registra o total de testes.
-// --md grava docs/medicoes/casos-norma.md (relação dos casos, usada no apêndice do TCC).
-// Resultado em docs/medicoes/resultados-h2.json. Sai com código 1 se algum caso falhar.
 const fs = require('node:fs');
 const path = require('node:path');
 const { ELEGIBILIDADE, ARQUIVO_NORMA, executarJest, carregarCasosDaNorma, gravar, pct } = require('./lib-norma');
 
-// Os dois grupos de conferência no dia da doação agendada são apresentados juntos no TCC (tabela de casos).
 const rotulo = (grupo) => (/no dia da doação agendada$/.test(grupo) ? 'idade, intervalo e limite anual no dia da doação agendada' : grupo);
 
 function agrupar(casos) {

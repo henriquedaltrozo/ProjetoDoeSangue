@@ -1,9 +1,3 @@
-// H1: cobertura da norma, C = implementados / requisitos x 100 (parciais não contam), limiar de 80%.
-// Confere, para cada requisito de rastreabilidade.json, se o motivo existe no motor e se cada teste
-// citado existe na suíte da norma e passa. Uso (na raiz do repositório):
-//   node docs/medicoes/h1-cobertura.js [--md] [--jest-json=<arquivo>]
-// --md grava docs/09-rastreabilidade-norma.md. Resultado em docs/medicoes/resultados-h1.json.
-// Sai com código 1 se C < limiar ou se a rastreabilidade estiver inconsistente com o código.
 const fs = require('node:fs');
 const path = require('node:path');
 const { RAIZ, carregarCasosDaNorma, motivosDoMotor, ler, gravar, pct } = require('./lib-norma');
@@ -39,7 +33,6 @@ function main() {
   const parciais = dados.requisitos.filter((r) => r.situacao === 'parcial').length;
   const cobertura = pct(implementados, total);
 
-  // Sensibilidade ao universo: se as exceções por avaliação médica também contassem como requisitos.
   const totalComExcecoes = total + dados.excecoes.length;
   const implComExcecoes = implementados + dados.excecoes.filter((e) => e.situacao === 'implementado').length;
 

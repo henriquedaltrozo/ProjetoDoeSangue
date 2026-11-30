@@ -88,6 +88,7 @@ Também ficam prontas:
 | Agendar | Unidade Bairro Novo num domingo | "Não há horários disponíveis nesta unidade neste dia" |
 | Meu perfil | Trocar o e-mail com a senha errada | "Para trocar o e-mail, informe sua senha atual corretamente." |
 | Meu perfil | Última doação anterior à registrada (conta `intervalo-mulher`) | "A data da última doação não pode ser anterior à já registrada…" |
+| Admin | Check-in da conta `menor-17-com-termo` no dia do agendamento | Pede a conferência do termo; sem marcá-la, o botão "Confirmar check-in" fica desativado |
 | Login | Errar a senha 5 vezes seguidas | A conta fica bloqueada por 15 minutos |
 | Admin | Registrar inaptidão permanente sem motivo | "Descreva o motivo da inaptidão permanente." |
 

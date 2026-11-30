@@ -1,7 +1,7 @@
 # 02. Diagramas de sequência
 
 Diagramas dos fluxos mais importantes do sistema, todos passando pelo gateway (única porta de
-entrada do frontend para o backend). Fontes: casos de uso em `backend/application/{auth,eligibility,scheduling}`
+entrada do frontend para o backend). Fontes: casos de uso em `backend/services/{auth,eligibility,scheduling}/src/application`
 (`RegisterDonorUseCase`, `CreateAppointmentUseCase`, `CompleteAppointmentUseCase`, `AssessEligibilityUseCase`,
 `CreateCampaignUseCase`), `NotificationQueuePublisher` (infrastructure) e `NotificationsProcessor` (presentation) (ver `01-modelagem-entidades.md` para as entidades envolvidas).
 
@@ -107,6 +107,7 @@ sequenceDiagram
             Sched-->>GW: 201 Appointment + avaliação
         end
     end
+    Note over Sched: Se o processo cair entre a reserva e o resultado, o job de reservas abandonadas<br/>(a cada minuto) apaga o Appointment que ficou mais de 5 min em SCHEDULED
     GW-->>FE: resposta
     FE-->>Donor: mostra resultado da avaliação
 ```
@@ -132,7 +133,10 @@ sequenceDiagram
     alt doador não está mais apto
         Sched-->>FE: 409 (a avaliação fica no histórico do doador; a equipe cancela o agendamento)
     end
-    Sched->>Sched: status = CHECKIN_PERFORMED, checkinAt = agora
+    alt menor de 18 anos sem a conferência do termo (guardianConsentChecked)
+        Sched-->>FE: 409 (a equipe confere o termo em papel, marca a conferência e repete o check-in)
+    end
+    Sched->>Sched: status = CHECKIN_PERFORMED, checkinAt = agora (menor: também quem conferiu o termo e quando)
     Sched-->>FE: 200 (via GW)
 
     Admin->>FE: clica "Concluir" (agendamento CHECKIN_PERFORMED)

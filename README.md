@@ -75,7 +75,7 @@ docker compose -p projetotcc down
 
 ## Rodando localmente sem Docker
 
-Requer Node 20+, pnpm 10+ (`corepack enable`; a versão exata vem do campo `packageManager`), PostgreSQL 16+ e Redis.
+Requer Node 24 (a mesma versão das imagens Docker, da CI e das medições de `docs/medicoes`; a versão está em `.nvmrc`), pnpm 10+ (`corepack enable`; a versão exata vem do campo `packageManager`), PostgreSQL 16+ e Redis.
 
 ```bash
 cp .env.example .env            # ajuste segredos antes de produção
@@ -93,9 +93,6 @@ O primeiro admin só pode ser criado com o token de instalação: defina `ADMIN_
 informe-o na tela `/setup-admin` (ou no header `x-setup-token` de `POST /auth/admin`). Sem a variável o
 cadastro fica fechado. Outras variáveis: `CORS_ORIGINS` (origens do front), `COOKIE_SECURE`/`COOKIE_SAMESITE`
 (cookie do refresh token). Detalhes em `docs/06-arquitetura-microsservicos.md`.
-
-Ao atualizar um banco que já tem dados cifrados, rode uma vez a migração para AES-256-GCM:
-`cd backend/services/eligibility && pnpm run build && pnpm run reencrypt   # script em backend/services/eligibility/src/infrastructure/scripts`.
 
 ## Qualidade e testes
 
