@@ -19,6 +19,7 @@ describe('CreateDonorUseCase', () => {
     email: 'fulano@example.com',
     weightKg: 70,
     healthDataConsent: true,
+    consentTermVersion: CONSENT_TERM_VERSION,
   };
 
   beforeEach(() => {
@@ -32,11 +33,9 @@ describe('CreateDonorUseCase', () => {
     expect(donor.active).toBe(true);
     expect(donor.permanentUnfit).toBe(false);
     expect(donor.healthDataConsentAt).toEqual(new FixedClock().now());
-    // [LGPD] A versão do termo e as bases legais ficam gravadas com o consentimento.
     expect(donor.consentTermVersion).toBe(CONSENT_TERM_VERSION);
     expect(donor.healthDataLegalBasis).toBe('LGPD_ART_11_I');
     expect(donor.personalDataLegalBasis).toBe('LGPD_ART_7_I');
-    // O telefone é opcional no cadastro: sem ele, fica vazio (pode ser informado no perfil).
     expect(donor.phone).toBeNull();
     expect(donors.items.size).toBe(1);
   });
@@ -55,6 +54,14 @@ describe('CreateDonorUseCase', () => {
     await expect(useCase.execute({ ...dto, consentTermVersion: '2020-01-01' })).rejects.toThrow(
       /termo de consentimento mudou/,
     );
+    expect(donors.items.size).toBe(0);
+  });
+
+  it('recusa o cadastro sem a versão do termo: o registro precisa provar qual termo foi aceito', async () => {
+    const { consentTermVersion: _omitida, ...semVersao } = dto;
+    await expect(
+      useCase.execute(semVersao as unknown as Parameters<typeof useCase.execute>[0]),
+    ).rejects.toThrow(/versão do termo de consentimento/);
     expect(donors.items.size).toBe(0);
   });
 

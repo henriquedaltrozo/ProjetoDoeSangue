@@ -27,6 +27,17 @@ describe('segredos em produção', () => {
     expect(problems.join(' ')).not.toContain('troque-este-segredo');
   });
 
+  it('confere também o token de instalação e o segredo do webhook, mas aceita os dois vazios', () => {
+    expect(
+      findInsecureSecrets({ ADMIN_SETUP_TOKEN: 'troque-este-token', MAIL_WEBHOOK_SECRET: 'curto' }),
+    ).toEqual([
+      'ADMIN_SETUP_TOKEN ainda é o valor de exemplo',
+      'MAIL_WEBHOOK_SECRET tem menos de 16 caracteres',
+    ]);
+    expect(findInsecureSecrets({ ADMIN_SETUP_TOKEN: '', MAIL_WEBHOOK_SECRET: '' })).toEqual([]);
+    expect(findInsecureSecrets({ ADMIN_SETUP_TOKEN: 'y'.repeat(16) })).toEqual([]);
+  });
+
   it('recusa subir em produção com segredos inseguros', () => {
     expect(() =>
       assertProductionSecrets({ NODE_ENV: 'production', JWT_SECRET: 'troque-isto' }),

@@ -10,6 +10,7 @@ import { Appointment } from '@src/domain/appointment';
 import { Campaign } from '@src/domain/campaign';
 import { CollectionUnit } from '@src/domain/collection-unit';
 import { OutboxEvent, OutboxEventType, OutboxStatus } from '@src/domain/outbox';
+import { EncryptCancellationReason1763500000000 } from '@src/infrastructure/persistence/migrations/1763500000000-encrypt-cancellation-reason';
 import { MIGRATIONS } from '@src/infrastructure/persistence/migrations';
 import { AppointmentOrmEntity } from '@src/infrastructure/persistence/orm-entities/appointment.orm-entity';
 import { ORM_ENTITIES } from '@src/infrastructure/persistence/orm-entities';
@@ -31,7 +32,7 @@ describe('repositórios de scheduling (Postgres)', () => {
   let outbox: OutboxTypeOrmRepository;
 
   const DONOR = '11111111-1111-4111-8111-111111111111';
-  // Horas cheias: os agendamentos seguem a grade de 30 em 30 minutos.
+  const STAFF = '99999999-9999-4999-8999-999999999999';
   const futureHour = (hours: number) =>
     new Date((Math.ceil(Date.now() / 3_600_000) + hours) * 3_600_000);
 
@@ -115,7 +116,6 @@ describe('repositórios de scheduling (Postgres)', () => {
 
       const active = await campaigns.listActive('2026-06-15');
       expect(active.map((c) => c.title)).toEqual(['Nova']);
-      // Depois do fim, a campanha ativa deixa de ser listada.
       expect(await campaigns.listActive('2026-07-02')).toEqual([]);
     });
   });
@@ -142,6 +142,69 @@ describe('repositórios de scheduling (Postgres)', () => {
       expect(loaded?.assessmentEligibilityId).toBe('22222222-2222-4222-8222-222222222222');
       expect(loaded?.eligibilityNotices).toEqual([AssessmentNotice.BRING_GUARDIAN_CONSENT]);
       expect(await appointments.listByDonor(DONOR)).toHaveLength(1);
+    });
+
+    it('grava a conferência do termo do responsável no check-in (quando e quem)', async () => {
+      const unit = await newUnit();
+      const created = await appointments.create(
+        Appointment.draft(
+          { donorId: DONOR, collectionUnitId: unit.id, dateTime: futureHour(30) },
+          new Date(),
+        ),
+      );
+      const notices = [AssessmentNotice.BRING_GUARDIAN_CONSENT];
+      created.registerEligibilityAssessment('22222222-2222-4222-8222-222222222222', true, notices);
+      const confirmed = await appointments.save(created);
+      expect(confirmed.guardianConsentCheckedAt).toBeNull();
+      expect(confirmed.guardianConsentCheckedBy).toBeNull();
+
+      confirmed.makeCheckin(confirmed.dateTime, {
+        notices,
+        guardianConsentChecked: true,
+        staffId: STAFF,
+      });
+      await appointments.save(confirmed);
+
+      const loaded = await appointments.findById(created.id);
+      expect(loaded?.guardianConsentCheckedAt).toEqual(confirmed.dateTime);
+      expect(loaded?.guardianConsentCheckedBy).toBe(STAFF);
+    });
+
+    it('cifra o motivo do cancelamento; a migration decifra (down) e cifra de novo (up)', async () => {
+      const unit = await newUnit();
+      const created = await appointments.create(
+        Appointment.draft(
+          { donorId: DONOR, collectionUnitId: unit.id, dateTime: futureHour(30) },
+          new Date(),
+        ),
+      );
+      created.cancel(new Date(), false, 'Motivo de saúde');
+      await appointments.save(created);
+      await outbox.create({
+        type: OutboxEventType.APPOINTMENT_CANCELED,
+        payload: { appointmentId: created.id, reason: 'Motivo de saúde' },
+      });
+      const raw = async () =>
+        (
+          await db.dataSource.query(
+            'SELECT "cancellationReason" AS reason FROM scheduling.appointments WHERE id = $1',
+            [created.id],
+          )
+        )[0].reason;
+      expect(await raw()).toMatch(/^gcm:/);
+
+      const runner = db.dataSource.createQueryRunner();
+      try {
+        await new EncryptCancellationReason1763500000000().down(runner);
+        expect(await raw()).toBe('Motivo de saúde');
+        await new EncryptCancellationReason1763500000000().up(runner);
+      } finally {
+        await runner.release();
+      }
+      expect(await raw()).toMatch(/^gcm:/);
+      expect((await appointments.findById(created.id))?.cancellationReason).toBe('Motivo de saúde');
+      const [event] = await db.dataSource.query('SELECT payload FROM scheduling.outbox_events');
+      expect(event.payload).toEqual({ appointmentId: created.id });
     });
 
     it('countOccupied só conta agendamentos que ocupam vaga no horário', async () => {
@@ -208,7 +271,6 @@ describe('repositórios de scheduling (Postgres)', () => {
       expect((await appointments.listUpcomingByUnit(unit.id, new Date())).map((a) => a.id)).toEqual(
         [upcoming.id],
       );
-      // Três dias depois, o de 30 h já é de um dia passado (e o de 40 h foi cancelado).
       const later = new Date(Date.now() + 72 * 3_600_000);
       expect(await appointments.listUpcomingByUnit(unit.id, later)).toEqual([]);
     });
@@ -240,11 +302,38 @@ describe('repositórios de scheduling (Postgres)', () => {
       const readByA = await appointments.findById(created.id);
       const readByB = await appointments.findById(created.id);
       readByA?.cancel(new Date(), false, 'A cancelou');
-      readByB?.makeCheckin(created.dateTime);
+      readByB?.makeCheckin(created.dateTime, {
+        notices: [],
+        guardianConsentChecked: false,
+        staffId: STAFF,
+      });
 
       await appointments.save(readByA as Appointment);
       await expect(appointments.save(readByB as Appointment)).rejects.toBeInstanceOf(ConflictError);
       expect((await appointments.findById(created.id))?.status).toBe(AppointmentStatus.CANCELED);
+    });
+  });
+
+  describe('reservas abandonadas', () => {
+    it('removeStaleScheduled apaga só as SCHEDULED criadas antes do limite', async () => {
+      const unit = await newUnit();
+      const draftAt = (hours: number) =>
+        Appointment.draft(
+          { donorId: DONOR, collectionUnitId: unit.id, dateTime: futureHour(hours) },
+          new Date(),
+        );
+      const stale = await appointments.create(draftAt(48));
+      const evaluated = await appointments.create(draftAt(50));
+      evaluated.registerEligibilityAssessment('22222222-2222-4222-8222-222222222222', true);
+      await appointments.save(evaluated);
+
+      const removed = await appointments.removeStaleScheduled(new Date(Date.now() + 1_000));
+
+      expect(removed.map((a) => a.id)).toEqual([stale.id]);
+      expect(removed[0].dateTime).toEqual(stale.dateTime);
+      expect(await appointments.findById(stale.id)).toBeNull();
+      expect(await appointments.findById(evaluated.id)).not.toBeNull();
+      expect(await appointments.removeStaleScheduled(new Date(Date.now() - 60_000))).toEqual([]);
     });
   });
 
@@ -261,6 +350,33 @@ describe('repositórios de scheduling (Postgres)', () => {
       const pending = await pendingInTransaction();
       expect(pending.map((e) => e.id)).toEqual([event.id]);
       expect(pending[0].payload).toEqual({ appointmentId: 'a1', donorId: 'd1' });
+    });
+
+    it('conclusão sem evento DONATION_COMPLETED é encontrada mesmo com outros eventos do agendamento', async () => {
+      const unit = await newUnit();
+      const created = await appointments.create(
+        Appointment.draft(
+          { donorId: DONOR, collectionUnitId: unit.id, dateTime: futureHour(48) },
+          new Date(),
+        ),
+      );
+      await db.dataSource
+        .getRepository(AppointmentOrmEntity)
+        .update(created.id, { status: AppointmentStatus.COMPLETED, completedAt: new Date() });
+      await outbox.create(OutboxEvent.appointmentConfirmed(created.id));
+      const since = new Date(Date.now() - 60_000);
+
+      const missing = await outbox.listCompletionsWithoutEvent(since, 30);
+      expect(missing.map((m) => m.appointmentId)).toEqual([created.id]);
+
+      await outbox.create(
+        OutboxEvent.donationCompleted({
+          appointmentId: created.id,
+          donorId: DONOR,
+          appointmentDateTime: created.dateTime,
+        }),
+      );
+      expect(await outbox.listCompletionsWithoutEvent(since, 30)).toEqual([]);
     });
 
     it('falhas definitivas aparecem em listFailures e saem de pending', async () => {

@@ -1,8 +1,9 @@
-import { AssessmentSource, EligibilityResult } from '@shared/domain/enums';
+import { AssessmentNotice, AssessmentSource, EligibilityResult } from '@shared/domain/enums';
 import { AppointmentStatus } from '@src/domain/enums';
 import { BusinessRuleError } from '@src/domain/errors';
 import { OutboxStatus, OutboxEventType } from '@src/domain/outbox';
 import { AccessDeniedError, ConflictError, NotFoundError } from '@src/application/errors';
+import { ACCOUNT_DELETION_REASON } from '@src/application/use-cases/appointment/cancel-donor-appointments.use-case';
 import { AppointmentsEnvironment, buildAppointmentsEnvironment } from '@test/support/environment';
 import { NOW, admin, donor, hoursFromNow, oneAppointment } from '@test/support/builders';
 
@@ -20,7 +21,7 @@ describe('transições de agendamento', () => {
         oneAppointment({ dateTime: hoursFromNow(2) }),
       );
 
-      const result = await environment.checkin.execute('appointment-1');
+      const result = await environment.checkin.execute('appointment-1', admin());
 
       expect(result.status).toBe(AppointmentStatus.CHECKIN_PERFORMED);
       expect(result.checkinAt).toEqual(NOW);
@@ -33,7 +34,7 @@ describe('transições de agendamento', () => {
         oneAppointment({ status: AppointmentStatus.CONFIRMED, dateTime: hoursFromNow(2) }),
       );
 
-      const result = await environment.checkin.execute('appointment-1');
+      const result = await environment.checkin.execute('appointment-1', admin());
 
       expect(result.status).toBe(AppointmentStatus.CHECKIN_PERFORMED);
     });
@@ -44,7 +45,7 @@ describe('transições de agendamento', () => {
         oneAppointment({ status: AppointmentStatus.SCHEDULED, dateTime: hoursFromNow(2) }),
       );
 
-      await expect(environment.checkin.execute('appointment-1')).rejects.toBeInstanceOf(
+      await expect(environment.checkin.execute('appointment-1', admin())).rejects.toBeInstanceOf(
         BusinessRuleError,
       );
       expect(environment.appointments.saves).toBe(0);
@@ -56,7 +57,7 @@ describe('transições de agendamento', () => {
         oneAppointment({ dateTime: hoursFromNow(48) }),
       );
 
-      await expect(environment.checkin.execute('appointment-1')).rejects.toThrow(
+      await expect(environment.checkin.execute('appointment-1', admin())).rejects.toThrow(
         /só pode ser feito no dia do agendamento/,
       );
       expect(environment.eligibility.assessInternal).not.toHaveBeenCalled();
@@ -64,7 +65,7 @@ describe('transições de agendamento', () => {
     });
 
     it('lança NotFoundError para um agendamento inexistente', async () => {
-      await expect(environment.checkin.execute('not-exists')).rejects.toThrow(
+      await expect(environment.checkin.execute('not-exists', admin())).rejects.toThrow(
         new NotFoundError('Agendamento não encontrado.'),
       );
     });
@@ -75,7 +76,7 @@ describe('transições de agendamento', () => {
         oneAppointment({ dateTime: hoursFromNow(2) }),
       );
 
-      await environment.checkin.execute('appointment-1');
+      await environment.checkin.execute('appointment-1', admin());
 
       expect(environment.eligibility.assessInternal).toHaveBeenCalledWith({
         donorId: 'donor-1',
@@ -98,8 +99,59 @@ describe('transições de agendamento', () => {
         nextEligibilityDate: null,
       });
 
-      await expect(environment.checkin.execute('appointment-1')).rejects.toThrow(/não está apto/);
+      await expect(environment.checkin.execute('appointment-1', admin())).rejects.toThrow(
+        /não está apto/,
+      );
       expect(environment.appointments.saves).toBe(0);
+    });
+
+    describe('menor de 18 anos', () => {
+      const minor = (notices: AssessmentNotice[]) => {
+        environment.appointments.appointments.set(
+          'appointment-1',
+          oneAppointment({ dateTime: hoursFromNow(2), eligibilityNotices: notices }),
+        );
+        environment.eligibility.assessInternal.mockResolvedValue({
+          id: 'a',
+          result: EligibilityResult.ELIGIBLE,
+          reasons: [],
+          notices: [AssessmentNotice.BRING_GUARDIAN_CONSENT],
+          nextEligibilityDate: null,
+        });
+      };
+
+      it('recusa o check-in sem a conferência do termo, sem gravar nada', async () => {
+        minor([AssessmentNotice.BRING_GUARDIAN_CONSENT]);
+
+        await expect(environment.checkin.execute('appointment-1', admin())).rejects.toBeInstanceOf(
+          BusinessRuleError,
+        );
+        expect(environment.appointments.saves).toBe(0);
+      });
+
+      it('com a conferência, registra o instante e o admin', async () => {
+        minor([AssessmentNotice.BRING_GUARDIAN_CONSENT]);
+
+        const result = await environment.checkin.execute('appointment-1', admin(), true);
+
+        expect(result.status).toBe(AppointmentStatus.CHECKIN_PERFORMED);
+        expect(result.guardianConsentCheckedAt).toEqual(NOW);
+        expect(result.guardianConsentCheckedBy).toBe('admin-1');
+      });
+
+      it('se só a reavaliação descobriu a exigência, recusa e passa a sinalizar o agendamento', async () => {
+        minor([]);
+
+        await expect(environment.checkin.execute('appointment-1', admin())).rejects.toThrow(
+          /confira o termo/,
+        );
+        const stored = environment.appointments.appointments.get('appointment-1');
+        expect(stored?.status).toBe(AppointmentStatus.ELIGIBILITY_CONFIRMED);
+        expect(stored?.eligibilityNotices).toEqual([AssessmentNotice.BRING_GUARDIAN_CONSENT]);
+
+        const retried = await environment.checkin.execute('appointment-1', admin(), true);
+        expect(retried.status).toBe(AppointmentStatus.CHECKIN_PERFORMED);
+      });
     });
   });
 
@@ -129,6 +181,31 @@ describe('transições de agendamento', () => {
         AppointmentStatus.ELIGIBILITY_CONFIRMED,
       );
       expect(environment.publisher.cancelReminder24H).toHaveBeenCalledWith('a-open');
+    });
+
+    it('apaga o motivo (texto livre) dos já cancelados; repetir não grava de novo', async () => {
+      environment.appointments.appointments.set(
+        'a-canceled',
+        oneAppointment({
+          id: 'a-canceled',
+          status: AppointmentStatus.CANCELED,
+          cancellationReason: 'Estou com uma doença',
+        }),
+      );
+      environment.appointments.appointments.set('a-open', oneAppointment({ id: 'a-open' }));
+
+      await environment.cancelDonorAppointments.execute('donor-1');
+      const saves = environment.appointments.saves;
+
+      const reason = (id: string) =>
+        environment.appointments.appointments.get(id)?.cancellationReason;
+      expect(reason('a-canceled')).toBeNull();
+      expect(reason('a-open')).toBe(ACCOUNT_DELETION_REASON);
+
+      await expect(environment.cancelDonorAppointments.execute('donor-1')).resolves.toEqual({
+        canceled: 0,
+      });
+      expect(environment.appointments.saves).toBe(saves);
     });
   });
 
@@ -216,7 +293,6 @@ describe('transições de agendamento', () => {
         'appointment-1',
       );
       expect(environment.cache.invalidations).toHaveLength(1);
-      // O convite para reagendar vai pelo outbox, na mesma transação.
       const [event] = [...environment.outbox.events.values()];
       expect(event.type).toBe(OutboxEventType.APPOINTMENT_NO_SHOW);
       expect(event.payload).toMatchObject({ appointmentId: 'appointment-1', donorId: 'donor-1' });
@@ -290,9 +366,9 @@ describe('transições de agendamento', () => {
       expect(events[0].payload).toMatchObject({
         appointmentId: 'appointment-1',
         donorId: 'donor-1',
-        reason: 'Triagem recusou',
         canceledByStaff: true,
       });
+      expect(events[0].payload).not.toHaveProperty('reason');
       expect(environment.unitOfWork.transactions).toBe(1);
     });
 
@@ -302,7 +378,7 @@ describe('transições de agendamento', () => {
       await environment.cancel.execute('appointment-1', donor('donor-1'));
 
       const [event] = [...environment.outbox.events.values()];
-      expect(event.payload).toMatchObject({ canceledByStaff: false, reason: null });
+      expect(event.payload).toMatchObject({ canceledByStaff: false });
     });
 
     it('o cancelamento vale mesmo se a fila falhar ao remover os lembretes (só registra o erro)', async () => {
@@ -339,7 +415,7 @@ describe('transições de agendamento', () => {
 
       const results = await Promise.allSettled([
         environment.cancel.execute('appointment-1', donor('donor-1')),
-        environment.checkin.execute('appointment-1'),
+        environment.checkin.execute('appointment-1', admin()),
       ]);
 
       expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);

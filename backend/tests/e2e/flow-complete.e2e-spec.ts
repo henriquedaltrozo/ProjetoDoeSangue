@@ -12,8 +12,6 @@ import axios, { AxiosInstance } from 'axios';
 import { Client } from 'pg';
 import { EligibilityResult, Role, NotificationJobType } from '@shared/contracts';
 
-// Valores que a API e os bancos devolvem. Os enums ficam dentro de cada serviço (scheduling e
-// notification); o teste é caixa-preta, então compara direto com o valor que trafega.
 const AppointmentStatus = {
   ELIGIBILITY_CONFIRMED: 'ELIGIBILITY_CONFIRMED',
   CONFIRMED: 'CONFIRMED',
@@ -48,7 +46,6 @@ const dbConfig = (database: string) => {
 
 /** Recria um banco por serviço (auth_db, eligibility_db, ...), cada um com seu schema. */
 async function resetDatabases(): Promise<void> {
-  // Com E2E_SKIP_RESET=1 os bancos/usuários já foram criados (ex.: por infra/postgres/init-databases.sh).
   if (process.env.E2E_SKIP_RESET === '1') return;
   const admin = new Client(dbConfig(process.env.DB_ADMIN_DATABASE ?? 'postgres'));
   await admin.connect();
@@ -166,7 +163,7 @@ async function poll<T>(
 }
 
 describe('Fluxo completo (e2e via gateway)', () => {
-  let db: Client; // banco do notification-service
+  let db: Client;
   let dbEligibility: Client;
   let dbScheduling: Client;
   let dbAuth: Client;
@@ -175,7 +172,7 @@ describe('Fluxo completo (e2e via gateway)', () => {
   const suffix = Date.now();
   const adminEmail = `admin.e2e.${suffix}@example.com`;
   const donorEmail = `donor.e2e.${suffix}@example.com`;
-  const cpf = String(10_000_000_000 + (suffix % 89_999_999_999)).padStart(11, '0');
+  const cpf = validCpf(suffix);
 
   let adminToken: string;
   let donorToken: string;
@@ -213,7 +210,6 @@ describe('Fluxo completo (e2e via gateway)', () => {
   it('bootstrap: cria o primeiro admin sem autenticação (BootstrapOrAdminGuard)', async () => {
     const adminBody = { email: adminEmail, password: 'passwordAdmin123', name: 'Admin E2E' };
 
-    // Sem o token de instalação (ou com token errado) o primeiro admin não pode ser criado.
     const withoutToken = await http.post('/auth/admin', adminBody);
     expect(withoutToken.status).toBe(403);
     const wrongToken = await http.post('/auth/admin', adminBody, {
@@ -227,8 +223,6 @@ describe('Fluxo completo (e2e via gateway)', () => {
     expect(res.status).toBe(201);
     expect(res.data.role).toBe(Role.ADMIN);
 
-    // Logo em seguida, uma segunda tentativa sem token deve ser barrada -
-    // a janela de bootstrap fecha assim que o primeiro admin existe.
     const secondAttempt = await http.post('/auth/admin', {
       email: `other.${suffix}@example.com`,
       password: 'passwordAdmin123',
@@ -255,6 +249,7 @@ describe('Fluxo completo (e2e via gateway)', () => {
       sex: 'F',
       weightKg: 65,
       healthDataConsent: true,
+      consentTermVersion: '2026-11-18',
     });
     expect(res.status).toBe(201);
     expect(res.data.user.donorId).toBeTruthy();
@@ -285,6 +280,19 @@ describe('Fluxo completo (e2e via gateway)', () => {
     });
     expect(outdated.status).toBe(400);
     expect(JSON.stringify(outdated.data)).toMatch(/termo de consentimento mudou/);
+
+    const withoutVersion = await http.post('/auth/register', {
+      email: `sem-termo-${Date.now()}@example.com`,
+      password: 'donorPassword123',
+      name: 'Sem Termo',
+      cpf: '52998224725',
+      birthDate: '1995-04-12',
+      sex: 'F',
+      weightKg: 65,
+      healthDataConsent: true,
+    });
+    expect(withoutVersion.status).toBe(400);
+    expect(JSON.stringify(withoutVersion.data)).toMatch(/versão do termo de consentimento/);
   });
 
   it('os dados pessoais do doador ficam cifrados em repouso (elegibilidade e autenticação)', async () => {
@@ -319,7 +327,6 @@ describe('Fluxo completo (e2e via gateway)', () => {
       );
       return rows[0] ?? null;
     });
-    // O registro de envios não guarda o token do link.
     expect(decryptStored(welcome.message)).toContain('verify-email?token=[omitido]');
     expect(decryptStored(welcome.recipient)).toBe(donorEmail);
 
@@ -333,7 +340,6 @@ describe('Fluxo completo (e2e via gateway)', () => {
     expect(verified.status).toBe(200);
     expect(verified.data).toEqual({ email: donorEmail, changed: false });
 
-    // O token de acesso do cadastro ainda diz "não confirmado": a sessão renovada já vem confirmada.
     const login = await http.post('/auth/login', {
       email: donorEmail,
       password: 'donorPassword123',
@@ -383,8 +389,6 @@ describe('Fluxo completo (e2e via gateway)', () => {
   });
 
   it('doador agenda uma doação e tem a elegibilidade confirmada de forma síncrona', async () => {
-    // Próximo horário da grade de 30 min (com ao menos 1 min de folga): o doador ainda pode
-    // confirmar presença nos passos seguintes.
     const slotMs = 30 * 60_000;
     const dateTime = new Date(Math.ceil((Date.now() + 60_000) / slotMs) * slotMs).toISOString();
     const res = await http.post(
@@ -413,9 +417,6 @@ describe('Fluxo completo (e2e via gateway)', () => {
   });
 
   it('o doador confirma a presença pelo link do e-mail, sem login, e o agendamento fica CONFIRMED', async () => {
-    // O link vai no corpo do lembrete (o agendamento é para daqui a menos de 24 h, então o lembrete
-    // já leva o link de confirmação). O registro de envios guarda o texto com o token omitido; o
-    // teste monta o mesmo link que o doador recebeu.
     const { rows } = await db.query(
       `SELECT message FROM notification.sent_notifications WHERE "jobId" = $1`,
       [`reminder-${appointmentId}`],
@@ -438,7 +439,6 @@ describe('Fluxo completo (e2e via gateway)', () => {
     expect(confirmed.data.confirmedAt).toBeTruthy();
     expect(confirmed.data).not.toHaveProperty('donorId');
 
-    // Idempotente: clicar de novo no link não dá erro.
     const again = await http.post('/appointments/confirm-attendance', { token });
     expect(again.status).toBe(200);
     expect(again.data.status).toBe(AppointmentStatus.CONFIRMED);
@@ -550,9 +550,30 @@ describe('Fluxo completo (e2e via gateway)', () => {
       expect(renewed.data.accessToken).toBeTruthy();
       expect(renewed.headers['set-cookie']).toBeDefined();
 
-      // O token antigo foi rotacionado: reutilizá-lo é recusado.
-      const reuse = await http.post('/auth/refresh', undefined, { headers: { Cookie: value } });
+      const reuse = await http.post('/auth/refresh', undefined, {
+        headers: { Cookie: value, Origin: FRONT_ORIGIN },
+      });
       expect(reuse.status).toBe(401);
+      const renewedSession = await http.get('/auth/me', {
+        headers: { Authorization: `Bearer ${renewed.data.accessToken}` },
+      });
+      expect(renewedSession.status).toBe(401);
+      const previousSession = await http.get('/auth/me', {
+        headers: { Authorization: `Bearer ${donorToken}` },
+      });
+      expect(previousSession.status).toBe(401);
+
+      await new Promise((r) => setTimeout(r, 1_100));
+      const again = await http.post('/auth/login', {
+        email: donorEmail,
+        password: 'donorPassword123',
+      });
+      expect(again.status).toBe(200);
+      donorToken = again.data.accessToken;
+      const newSession = await http.get('/auth/me', {
+        headers: { Authorization: `Bearer ${donorToken}` },
+      });
+      expect(newSession.status).toBe(200);
     });
 
     it('bloqueia a conta após 5 senhas erradas seguidas (429), mesmo com a senha certa', async () => {
@@ -576,7 +597,6 @@ describe('Fluxo completo (e2e via gateway)', () => {
 
   describe('confiabilidade do outbox', () => {
     const admin = () => ({ headers: { Authorization: `Bearer ${adminToken}` } });
-    // O evento da conclusão (o agendamento também tem o APPOINTMENT_CONFIRMED, dos e-mails dele).
     const appointmentEvent = async () => {
       const { rows } = await dbScheduling.query(
         `SELECT * FROM scheduling.outbox_events WHERE payload->>'appointmentId' = $1 AND type = 'DONATION_COMPLETED' ORDER BY "createdAt"`,
@@ -642,13 +662,11 @@ describe('Fluxo completo (e2e via gateway)', () => {
       });
 
       const after = (await http.get(`/donors/${donorId}`, admin())).data.lastDonationAt;
-      expect(after).toBe(before); // donationDate 2020-01-01 era mais antiga: não recua
-      expect(await warningLines()).toBe(notices); // mesmo jobId: sem segundo e-mail
+      expect(after).toBe(before);
+      expect(await warningLines()).toBe(notices);
     });
 
     it('a reconciliação recria o evento de uma conclusão que ficou sem evento', async () => {
-      // Linha-base mais antiga: a reconciliação só considera conclusões posteriores ao primeiro
-      // evento do outbox (para não reprocessar doações anteriores a ele).
       await dbScheduling.query(
         `INSERT INTO scheduling.outbox_events (type, payload, status, attempts, reprocessings, "nextAttemptAt", "createdAt")
          VALUES ('DONATION_COMPLETED', '{}', 'PROCESSED', 0, 0, now(), now() - interval '1 day')`,
@@ -667,7 +685,7 @@ describe('Fluxo completo (e2e via gateway)', () => {
         return e.length === 1 && e[0].status === 'PROCESSED' ? e : null;
       });
       expect(events[0].payload.donationDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(await warningLines()).toBe(1); // mesmo jobId: o aviso não é reenviado
+      expect(await warningLines()).toBe(1);
     });
 
     it('a reconciliação reativa sozinha um evento em FAILURE depois do período de espera', async () => {
@@ -686,4 +704,312 @@ describe('Fluxo completo (e2e via gateway)', () => {
       expect(event.reprocessings).toBe(1);
     });
   });
+
+  describe('[LGPD] exclusão da conta pelo titular (fluxo completo)', () => {
+    const titularEmail = `titular.e2e.${suffix}@example.com`;
+    const titularPassword = 'titularPassword123';
+    const titularCpf = validCpf(suffix + 7);
+    let titularToken: string;
+    let titularDonorId: string;
+    let titularUserId: string;
+    let titularAppointmentId: string;
+
+    it('o titular tem cadastro, um agendamento em aberto e um e-mail enviado', async () => {
+      const reg = await http.post('/auth/register', {
+        email: titularEmail,
+        password: titularPassword,
+        name: 'Titular Exclusao',
+        cpf: titularCpf,
+        birthDate: '1990-03-15',
+        sex: 'M',
+        weightKg: 80,
+        healthDataConsent: true,
+        consentTermVersion: '2026-11-18',
+      });
+      expect(reg.status).toBe(201);
+      titularToken = reg.data.accessToken;
+      titularDonorId = reg.data.user.donorId;
+      titularUserId = reg.data.user.id;
+
+      const slotMs = 30 * 60_000;
+      const dateTime = new Date(
+        Math.ceil((Date.now() + 26 * 3_600_000) / slotMs) * slotMs,
+      ).toISOString();
+      const booked = await http.post(
+        '/appointments',
+        { donorId: titularDonorId, collectionUnitId: unitId, dateTime },
+        { headers: { Authorization: `Bearer ${adminToken}` } },
+      );
+      expect(booked.status).toBe(201);
+      expect(booked.data.status).toBe(AppointmentStatus.ELIGIBILITY_CONFIRMED);
+      titularAppointmentId = booked.data.id;
+
+      const sent = await poll(async () => {
+        const { rows } = await db.query(
+          `SELECT * FROM notification.sent_notifications WHERE "donorId" = $1 AND type = $2`,
+          [titularDonorId, NotificationJobType.APPOINTMENT_BOOKED],
+        );
+        return rows[0]?.status === NotificationStatus.SENT ? rows[0] : null;
+      });
+      expect(decryptStored(sent.recipient)).toBe(titularEmail);
+    });
+
+    it('o motivo do cancelamento fica cifrado, e null é recusado na edição do perfil', async () => {
+      const auth = { headers: { Authorization: `Bearer ${titularToken}` } };
+      const current = await http.get(`/appointments/${titularAppointmentId}`, auth);
+      const canceled = await http.post(
+        `/appointments/${titularAppointmentId}/cancel`,
+        { cancellationReason: 'Motivo de saúde do titular' },
+        auth,
+      );
+      expect(canceled.status).toBe(201);
+      expect(canceled.data.cancellationReason).toBe('Motivo de saúde do titular');
+      const stored = await dbScheduling.query(
+        'SELECT "cancellationReason" FROM scheduling.appointments WHERE id = $1',
+        [titularAppointmentId],
+      );
+      expect(decryptStored(stored.rows[0].cancellationReason)).toBe('Motivo de saúde do titular');
+      const mail = await poll(async () => {
+        const { rows } = await db.query(
+          `SELECT message FROM notification.sent_notifications WHERE "donorId" = $1 AND type = 'appointment-canceled'`,
+          [titularDonorId],
+        );
+        return rows[0];
+      });
+      expect(decryptStored(mail.message)).toContain('Motivo de saúde do titular');
+
+      const rebooked = await http.post(
+        '/appointments',
+        {
+          donorId: titularDonorId,
+          collectionUnitId: unitId,
+          dateTime: current.data.dateTime,
+        },
+        { headers: { Authorization: `Bearer ${adminToken}` } },
+      );
+      expect(rebooked.status).toBe(201);
+      titularAppointmentId = rebooked.data.id;
+
+      for (const field of [
+        'birthDate',
+        'sex',
+        'guardianName',
+        'receiveAlerts',
+        'lastDonationDate',
+      ]) {
+        const nulled = await http.patch(`/donors/${titularDonorId}`, { [field]: null }, auth);
+        expect([field, nulled.status]).toEqual([field, 400]);
+      }
+      expect((await http.patch('/auth/me', { email: null }, auth)).status).toBe(400);
+
+      await db.query(
+        `INSERT INTO notification.suppressed_recipients ("emailIndex", email, reason) VALUES ($1, 'x', 'spam')`,
+        [emailIndexOf(titularEmail)],
+      );
+    });
+
+    it('a exclusão exige a senha atual', async () => {
+      const res = await http.post(
+        '/auth/me/delete-data',
+        { currentPassword: 'senha-errada-123' },
+        { headers: { Authorization: `Bearer ${titularToken}` } },
+      );
+      expect(res.status).toBe(400);
+      const { rows } = await dbEligibility.query(
+        'SELECT active FROM eligibility.donors WHERE id = $1',
+        [titularDonorId],
+      );
+      expect(rows[0].active).toBe(true);
+    });
+
+    it('com a senha, cancela o agendamento, anonimiza doador e usuário, apaga os e-mails e encerra as sessões', async () => {
+      const hashBefore = (
+        await dbAuth.query('SELECT "passwordHash" FROM auth.users WHERE id = $1', [titularUserId])
+      ).rows[0].passwordHash;
+      const res = await http.post(
+        '/auth/me/delete-data',
+        { currentPassword: titularPassword },
+        { headers: { Authorization: `Bearer ${titularToken}` } },
+      );
+      expect(res.status).toBe(204);
+
+      const appointment = (
+        await dbScheduling.query('SELECT status FROM scheduling.appointments WHERE id = $1', [
+          titularAppointmentId,
+        ])
+      ).rows[0];
+      expect(appointment.status).toBe('CANCELED');
+
+      const donorRow = (
+        await dbEligibility.query('SELECT * FROM eligibility.donors WHERE id = $1', [
+          titularDonorId,
+        ])
+      ).rows[0];
+      expect(donorRow.active).toBe(false);
+      expect(decryptStored(donorRow.completeName)).toBe('Doador anonimizado');
+      expect(decryptStored(donorRow.cpf)).not.toBe(titularCpf);
+      expect(decryptStored(donorRow.email)).not.toBe(titularEmail);
+
+      const userRow = (
+        await dbAuth.query('SELECT * FROM auth.users WHERE id = $1', [titularUserId])
+      ).rows[0];
+      expect(userRow.active).toBe(false);
+      expect(decryptStored(userRow.email)).toBe(`anon-${titularUserId}@anonymized.local`);
+      expect(userRow.passwordHash).not.toBe(hashBefore);
+
+      expect(donorRow.birthDate).toBeNull();
+
+      const reasons = (
+        await dbScheduling.query(
+          'SELECT "cancellationReason" FROM scheduling.appointments WHERE "donorId" = $1',
+          [titularDonorId],
+        )
+      ).rows.map((r) => r.cancellationReason && decryptStored(r.cancellationReason));
+      expect(reasons).toHaveLength(2);
+      expect(reasons).toEqual(
+        expect.arrayContaining([null, 'Conta excluída a pedido do titular.']),
+      );
+      const { rows: withReason } = await dbScheduling.query(
+        `SELECT id FROM scheduling.outbox_events WHERE payload::text LIKE '%saúde%'`,
+      );
+      expect(withReason).toHaveLength(0);
+
+      const adminAuth = { headers: { Authorization: `Bearer ${adminToken}` } };
+      const edited = await http.patch(
+        `/donors/${titularDonorId}`,
+        { phone: '55999990000' },
+        adminAuth,
+      );
+      expect(edited.status).toBe(409);
+      const bookedAfter = await http.post(
+        '/appointments',
+        {
+          donorId: titularDonorId,
+          collectionUnitId: unitId,
+          dateTime: new Date(
+            Math.ceil((Date.now() + 50 * 3_600_000) / 1_800_000) * 1_800_000,
+          ).toISOString(),
+        },
+        adminAuth,
+      );
+      expect(bookedAfter.status).toBe(409);
+      expect(bookedAfter.data.message).toContain('excluiu a conta');
+
+      await poll(async () => {
+        const { rows } = await db.query(
+          'SELECT 1 FROM notification.suppressed_recipients WHERE "emailIndex" = $1',
+          [emailIndexOf(titularEmail)],
+        );
+        return rows.length === 0;
+      });
+
+      const erased = await poll(async () => {
+        const { rows } = await db.query(
+          `SELECT recipient FROM notification.sent_notifications WHERE "donorId" = $1`,
+          [titularDonorId],
+        );
+        return rows.length > 0 &&
+          rows.every((r) => decryptStored(r.recipient) === '[removido a pedido do titular]')
+          ? rows
+          : null;
+      });
+      expect(erased.length).toBeGreaterThanOrEqual(1);
+
+      const me = await http.get('/auth/me', {
+        headers: { Authorization: `Bearer ${titularToken}` },
+      });
+      expect(me.status).toBe(401);
+    });
+  });
+
+  describe('menor de 18 anos: termo do responsável conferido no check-in', () => {
+    const admin = () => ({ headers: { Authorization: `Bearer ${adminToken}` } });
+    const minorEmail = `menor.e2e.${suffix}@example.com`;
+    const registration = {
+      email: minorEmail,
+      password: 'menorPassword123',
+      name: 'Menor Teste',
+      cpf: validCpf(suffix + 11),
+      birthDate: `${new Date().getFullYear() - 17}-01-01`,
+      sex: 'F',
+      weightKg: 60,
+      healthDataConsent: true,
+      consentTermVersion: '2026-11-18',
+    };
+    let minorToken: string;
+    let minorAppointmentId: string;
+
+    it('o cadastro exige o responsável, e o agendamento sai com o aviso do termo', async () => {
+      const refused = await http.post('/auth/register', registration);
+      expect(refused.status).toBe(400);
+
+      const reg = await http.post('/auth/register', {
+        ...registration,
+        guardianName: 'Maria Responsável',
+        guardianConsent: true,
+      });
+      expect(reg.status).toBe(201);
+      minorToken = reg.data.accessToken;
+
+      const slotMs = 30 * 60_000;
+      const dateTime = new Date(
+        Math.ceil((Date.now() + 28 * 3_600_000) / slotMs) * slotMs,
+      ).toISOString();
+      const booked = await http.post(
+        '/appointments',
+        { donorId: reg.data.user.donorId, collectionUnitId: unitId, dateTime },
+        admin(),
+      );
+      expect(booked.status).toBe(201);
+      expect(booked.data.eligibilityNotices).toEqual(['BRING_GUARDIAN_CONSENT']);
+      minorAppointmentId = booked.data.id;
+    });
+
+    it('sem a conferência o check-in é recusado; com ela, grava quem conferiu e quando', async () => {
+      await dbScheduling.query(
+        'UPDATE scheduling.appointments SET "dateTime" = now() WHERE id = $1',
+        [minorAppointmentId],
+      );
+      const url = `/appointments/${minorAppointmentId}/checkin`;
+
+      const withoutBody = await http.post(url, undefined, admin());
+      expect(withoutBody.status).toBe(409);
+      const notChecked = await http.post(url, { guardianConsentChecked: false }, admin());
+      expect(notChecked.status).toBe(409);
+      expect(JSON.stringify(notChecked.data)).toContain('termo de consentimento');
+      const invalid = await http.post(url, { guardianConsentChecked: 'sim' }, admin());
+      expect(invalid.status).toBe(400);
+
+      const checked = await http.post(url, { guardianConsentChecked: true }, admin());
+      expect(checked.status).toBe(201);
+      expect(checked.data.status).toBe(AppointmentStatus.CHECKIN_PERFORMED);
+      expect(checked.data.guardianConsentCheckedAt).toBeTruthy();
+
+      const { rows } = await dbAuth.query('SELECT id FROM auth.users WHERE id = $1', [
+        checked.data.guardianConsentCheckedBy,
+      ]);
+      expect(rows).toHaveLength(1);
+
+      const mine = await http.get('/appointments/me', {
+        headers: { Authorization: `Bearer ${minorToken}` },
+      });
+      expect(mine.data[0].guardianConsentCheckedAt).toBeTruthy();
+      expect(mine.data[0]).not.toHaveProperty('guardianConsentCheckedBy');
+    });
+  });
 });
+
+/** CPF com os dígitos verificadores calculados a partir de 9 dígitos derivados de `seed`. */
+function validCpf(seed: number): string {
+  const base = String(100_000_000 + (seed % 899_999_999))
+    .split('')
+    .map(Number);
+  const digit = (digits: number[]) => {
+    const sum = digits.reduce((acc, d, i) => acc + d * (digits.length + 1 - i), 0);
+    const rest = sum % 11;
+    return rest < 2 ? 0 : 11 - rest;
+  };
+  const first = digit(base);
+  const second = digit([...base, first]);
+  return [...base, first, second].join('');
+}

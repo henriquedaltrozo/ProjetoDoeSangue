@@ -80,7 +80,6 @@ describe('Campaign', () => {
   });
 
   describe('ensureAcceptsAppointment', () => {
-    // 2026-09-15T13:00Z = 10:00 de 15/09 em Brasília.
     const inside = new Date('2026-09-15T13:00:00.000Z');
 
     it('aceita um horário dentro do período, em qualquer unidade se a campanha não tem unidade', () => {
@@ -88,7 +87,6 @@ describe('Campaign', () => {
     });
 
     it('recusa horário fora do período (o último dia conta pelo horário de Brasília)', () => {
-      // 01/10 às 02:00Z ainda é 30/09 em Brasília: dentro.
       expect(() =>
         oneCampaign().ensureAcceptsAppointment('u-1', new Date('2026-10-01T02:00:00.000Z')),
       ).not.toThrow();

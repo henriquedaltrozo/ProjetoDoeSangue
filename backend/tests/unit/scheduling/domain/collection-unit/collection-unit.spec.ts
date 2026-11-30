@@ -66,7 +66,6 @@ describe('CollectionUnit', () => {
   });
 
   describe('ensureOpenAt', () => {
-    // 2026-09-14 é uma segunda-feira; 11:00Z = 08:00 em Brasília.
     const unit = (operatingHours: Record<string, string[]> | null) =>
       new CollectionUnit({
         id: 'u',

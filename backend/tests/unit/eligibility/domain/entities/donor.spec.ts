@@ -16,6 +16,7 @@ describe('Donor', () => {
         email: 'f@example.com',
         weightKg: 60,
         healthDataConsent: true,
+        consentTermVersion: CONSENT_TERM_VERSION,
       },
       FIXED_NOW,
     );
@@ -60,12 +61,11 @@ describe('Donor', () => {
       weightKg: 60,
       healthDataConsent: true,
     };
-    const semVersao = Donor.draft(data, FIXED_NOW);
-    expect(semVersao.consentTermVersion).toBe(CONSENT_TERM_VERSION);
-    expect(semVersao.healthDataLegalBasis).toBe('LGPD_ART_11_I');
-    expect(semVersao.personalDataLegalBasis).toBe('LGPD_ART_7_I');
+    expect(() => Donor.draft(data, FIXED_NOW)).toThrow(/versão do termo de consentimento/);
     const comVersao = Donor.draft({ ...data, consentTermVersion: CONSENT_TERM_VERSION }, FIXED_NOW);
     expect(comVersao.consentTermVersion).toBe(CONSENT_TERM_VERSION);
+    expect(comVersao.healthDataLegalBasis).toBe('LGPD_ART_11_I');
+    expect(comVersao.personalDataLegalBasis).toBe('LGPD_ART_7_I');
   });
 
   it('novo cadastro recusa um termo de consentimento de outra versão', () => {
@@ -94,6 +94,7 @@ describe('Donor', () => {
       email: 'f@example.com',
       weightKg: 60,
       healthDataConsent: true,
+      consentTermVersion: CONSENT_TERM_VERSION,
     };
     expect(() => Donor.draft({ ...base, cpf: '123.456.789-01' }, FIXED_NOW)).toThrow(
       InvalidValueError,
@@ -212,7 +213,6 @@ describe('Donor', () => {
 
     expect(donor.lastDonationAt).toBe('2026-09-01');
     expect(donor.donationDates).toEqual(['2026-07-01', '2026-09-01']);
-    // repetir o mesmo evento (retry do outbox) não muda nada
     expect(donor.registerDonationCompleted('2026-07-01', '2026-10-30')).toBe(false);
   });
 
@@ -242,7 +242,7 @@ describe('Donor', () => {
     a.anonymize();
     b.anonymize();
     expect(a.cpf).toBe(b.cpf);
-    expect(a.cpf).toMatch(/^[0-9a-f]{11}$/);
+    expect(a.cpf).toMatch(/^x[0-9a-f]{10}$/);
     expect(a.permanentUnfitnessReason).toBe(TEXT_ANONYMIZED);
     expect(a.active).toBe(false);
     expect(a.email).toBe('anon-donor-1@anonymized.local');

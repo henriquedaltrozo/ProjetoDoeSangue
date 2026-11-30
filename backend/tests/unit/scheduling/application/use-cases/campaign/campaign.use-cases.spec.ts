@@ -45,7 +45,6 @@ describe('casos de uso de campanhas', () => {
 
   describe('CreateCampaignUseCase', () => {
     it('recusa uma campanha que já terminou', async () => {
-      // "Hoje" (FakeClock) é 2026-09-10.
       await expect(
         create.execute({
           ...command(CampaignType.REGULAR),
@@ -66,7 +65,7 @@ describe('casos de uso de campanhas', () => {
         collectionUnitId: null,
       });
       expect(repo.campaigns.get(campaign.id)).toMatchObject(campaign);
-      expect(campaign).not.toBe(repo.campaigns.get(campaign.id)); // output é cópia, não a entidade
+      expect(campaign).not.toBe(repo.campaigns.get(campaign.id));
     });
 
     it('campanhas que não são urgentes nem por tipo sanguíneo não geram aviso', async () => {
@@ -111,7 +110,6 @@ describe('casos de uso de campanhas', () => {
     repo.add(oneCampaign({ id: 'c-2', active: false }));
     repo.add(oneCampaign({ id: 'c-3', active: true, endDate: '2026-09-09' }));
 
-    // "Hoje" (FakeClock) é 2026-09-10.
     const campaigns = await new ListActiveCampaignsUseCase(repo, new FakeClock()).execute();
 
     expect(campaigns.map((c) => c.id)).toEqual(['c-1']);

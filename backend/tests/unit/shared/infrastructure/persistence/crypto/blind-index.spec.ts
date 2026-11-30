@@ -1,5 +1,6 @@
 import {
   blindIndex,
+  bloodTypeIndex,
   cpfIndex,
   emailIndex,
   nameWordIndexes,
@@ -17,6 +18,13 @@ describe('índice cego (HMAC)', () => {
 
   afterAll(() => {
     process.env.DATA_ENCRYPTION_KEY = ORIGINAL_ENV;
+  });
+
+  it('o índice do tipo sanguíneo é estável e não coincide com o mesmo texto em outro campo', () => {
+    expect(bloodTypeIndex('O-')).toBe(bloodTypeIndex('O-'));
+    expect(bloodTypeIndex('O-')).not.toBe(bloodTypeIndex('O+'));
+    expect(bloodTypeIndex('O-')).not.toBe(blindIndex('email', 'O-'));
+    expect(bloodTypeIndex('O-')).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it('é determinístico, em hexadecimal de 64 caracteres e não contém o valor', () => {

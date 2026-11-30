@@ -1,3 +1,4 @@
+import { CONSENT_TERM_VERSION } from '@shared/domain/consent/consent-term';
 import { Sex } from '@shared/domain/enums';
 import { Donor } from '@src/domain/entities/donor';
 import { BusinessRuleError, InvalidValueError } from '@src/domain/errors';
@@ -12,6 +13,7 @@ const base = {
   email: 'f@example.com',
   weightKg: 60,
   healthDataConsent: true,
+  consentTermVersion: CONSENT_TERM_VERSION,
 };
 const draft = (data: Partial<Parameters<typeof Donor.draft>[0]>) =>
   Donor.draft({ ...base, birthDate: '1990-01-01', ...data }, FIXED_NOW);

@@ -29,7 +29,6 @@ const runOn = (donationDate: string, overrides: Partial<DonorProps>) =>
     donationDate,
   });
 
-// Doador de repetição que já doava antes dos 60 (evita a regra dos 60 a 69) e com intervalo cumprido.
 const repeat = {
   lastDonationAt: '2026-01-05',
   donationDates: ['2026-01-05'],
@@ -37,7 +36,6 @@ const repeat = {
 };
 
 describe('Norma - idade', () => {
-  // Menor com o responsável informado e o termo confirmado.
   const guardian = { guardianName: 'Maria Responsável', guardianConsentDeclared: true };
 
   it.each([
@@ -173,7 +171,6 @@ describe('Norma - idade no dia da doação agendada', () => {
 });
 
 describe('Norma - intervalo e limite anual no dia da doação agendada', () => {
-  // "Hoje" é 2026-10-02. Quem agenda para depois do fim do intervalo pode doar nesse dia.
   it('intervalo mínimo: conta até o dia da doação, não até hoje', () => {
     const man = { sex: Sex.M, lastDonationAt: '2026-09-01', donationDates: ['2026-09-01'] };
     expect(runOn('2026-11-01', man).reasons).toEqual([]);
@@ -253,7 +250,6 @@ describe('Norma - máximo de doações em 12 meses (art. 38)', () => {
   const blocked = [R.MAX_ANNUAL_DONATIONS_REACHED];
 
   it.each([
-    // homem: 3 doações na janela, ainda pode doar; 4, não
     [Sex.M, '3 doações na janela', ['2025-11-01', '2026-01-05', '2026-03-10'], [], null],
     [
       Sex.M,
@@ -269,7 +265,6 @@ describe('Norma - máximo de doações em 12 meses (art. 38)', () => {
       blocked,
       '2026-11-01',
     ],
-    // mulher: 2 doações na janela, ainda pode doar; 3, não
     [Sex.F, '2 doações na janela', ['2025-12-01', '2026-03-01'], [], null],
     [
       Sex.F,
@@ -328,7 +323,6 @@ describe('Norma - inaptidões e combinação de motivos', () => {
         actualEndDate: '2026-10-03',
       }),
     );
-    // Encerrada em 03/10: o doador já pode doar nesse dia.
     expect(r.nextEligibilityDate).toBe('2026-10-03');
   });
 

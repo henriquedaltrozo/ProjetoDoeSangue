@@ -10,7 +10,6 @@ import {
   LoggerInMemory,
 } from '@test/support/in-memory-repositories.fake';
 
-// FIXED_NOW = 02/10/2026. Homem: intervalo de 2 meses -> quem doou em 02/08 volta a poder doar hoje.
 const TODAY = dateWithOffset(0);
 
 describe('NotifyEligibleAgainUseCase', () => {
@@ -142,7 +141,6 @@ describe('NotifyEligibleAgainUseCase', () => {
 
 describe('EligibleAgainJob', () => {
   const config = { get: () => 'true' } as never;
-  // 02/10/2026 às 07:59 e às 08:00 em Brasília (UTC-3).
   const before8 = new Date('2026-10-02T10:59:00.000Z');
   const at8 = new Date('2026-10-02T11:00:00.000Z');
 

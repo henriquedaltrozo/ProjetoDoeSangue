@@ -9,14 +9,10 @@ import {
   AssessmentNotice,
 } from '@shared/domain/enums';
 import { UnfitnessCategory } from '@src/domain/enums';
-import {
-  cpfIndex,
-  encryptDeterministicLegacy,
-  nameWordIndexes,
-} from '@shared/infrastructure/persistence';
+import { bloodTypeIndex, cpfIndex, nameWordIndexes } from '@shared/infrastructure/persistence';
 import { ConsentTermAndLegalBasis1763200000000 } from '@src/infrastructure/persistence/migrations/1763200000000-consent-term-and-legal-basis';
 import { EncryptDonorIdentity1763100000000 } from '@src/infrastructure/persistence/migrations/1763100000000-encrypt-donor-identity';
-import { ReencryptBloodType1762100000000 } from '@src/infrastructure/persistence/migrations/1762100000000-reencrypt-blood-type';
+import { EncryptHealthData1763300000000 } from '@src/infrastructure/persistence/migrations/1763300000000-encrypt-health-data';
 import {
   createTestDatabase,
   pendingSchemaChanges,
@@ -80,6 +76,7 @@ describe('repositórios de eligibility (Postgres)', () => {
           email: `maria${seq}@example.com`,
           weightKg: 62.5,
           healthDataConsent: true,
+          consentTermVersion: CONSENT_TERM_VERSION,
         },
         new Date(),
       ),
@@ -111,7 +108,6 @@ describe('repositórios de eligibility (Postgres)', () => {
       expect(loaded?.birthDate).toBe('1995-05-05');
       expect(loaded?.email).toBe(`maria${seq}@example.com`);
       expect(loaded?.healthDataConsentAt).toBeInstanceOf(Date);
-      // [LGPD] A versão do termo e as bases legais gravadas no cadastro voltam na leitura.
       expect(loaded?.consentTermVersion).toBe(CONSENT_TERM_VERSION);
       expect(loaded?.healthDataLegalBasis).toBe('LGPD_ART_11_I');
       expect(loaded?.personalDataLegalBasis).toBe('LGPD_ART_7_I');
@@ -119,10 +115,20 @@ describe('repositórios de eligibility (Postgres)', () => {
       const [raw] = await db.dataSource.query('SELECT * FROM eligibility.donors WHERE id = $1', [
         donor.id,
       ]);
-      for (const column of ['weightKg', 'completeName', 'cpf', 'birthDate', 'email']) {
+      for (const column of [
+        'weightKg',
+        'completeName',
+        'cpf',
+        'birthDate',
+        'email',
+        'sex',
+        'donationDates',
+        'permanentUnfit',
+        'guardianConsentDeclared',
+        'regularDonorDeclared',
+      ]) {
         expect(String(raw[column])).toMatch(/^gcm:/);
       }
-      // Nada identificante sobra em texto claro na linha (nem nos índices cegos).
       const row = JSON.stringify(raw);
       for (const clear of ['62.5', 'José', 'Silva', '52998224725', '1995-05-05', 'example.com']) {
         expect(row).not.toContain(clear);
@@ -156,7 +162,6 @@ describe('repositórios de eligibility (Postgres)', () => {
       expect((await donors.findByCpfOrUserId('99988877766', NOBODY))?.id).toBe(donor.id);
       expect((await donors.findByCpfOrUserId('999.888.777-66', NOBODY))?.id).toBe(donor.id);
       expect((await donors.findByUserId(donor.userId))?.id).toBe(donor.id);
-      // A cifra tem IV aleatório: quem garante a unicidade é o índice cego do CPF.
       await expect(newDonor({ cpf: '99988877766' })).rejects.toBeInstanceOf(ConflictError);
     });
 
@@ -167,24 +172,19 @@ describe('repositórios de eligibility (Postgres)', () => {
 
       const names = async (search: string | undefined, limit = 10, offset = 0) =>
         (await donors.find(search, limit, offset)).items.map((d) => d.completeName);
-      // Palavra inteira, sem diferenciar acento nem maiúsculas; todas as palavras digitadas precisam constar.
       expect(await names('souza')).toEqual(['Ana Souza']);
       expect(await names('JOSE')).toEqual(['José da Silva']);
       expect(await names('silva jose')).toEqual(['José da Silva']);
       expect(await names('silva ana')).toEqual([]);
-      // Pedaço de palavra não acha (a busca é por índice cego): só palavras inteiras.
       expect(await names('sou')).toEqual([]);
       expect(await names('%')).toEqual([]);
-      // CPF completo, com ou sem máscara; CPF parcial não acha.
       expect(await names('222.222.222-22')).toEqual(['Bruno 100% Lima']);
       expect(await names('22222222222')).toEqual(['Bruno 100% Lima']);
       expect(await names('22222')).toEqual([]);
-      // Paginação: a página traz só o pedaço pedido, e o total conta todos os encontrados.
       expect(await names(undefined, 2)).toEqual(['José da Silva', 'Bruno 100% Lima']);
       expect(await names(undefined, 2, 2)).toEqual(['Ana Souza']);
 
       expect((await donors.find(undefined, 2)).total).toBe(3);
-      // Doador anonimizado (conta excluída) sai da busca.
       const ana = (await donors.find('souza', 10)).items[0];
       ana.anonymize();
       await donors.save(ana);
@@ -202,7 +202,6 @@ describe('repositórios de eligibility (Postgres)', () => {
       const donor = await newDonor({ name: 'José da Silva', cpf: '52998224725' });
       const runner = db.dataSource.createQueryRunner();
       try {
-        // down: o que estava cifrado volta em claro e o CPF volta a ser único em claro.
         await new EncryptDonorIdentity1763100000000().down(runner);
         const [legacy] = await db.dataSource.query(
           'SELECT "completeName", cpf, "birthDate"::text AS "birthDate", email FROM eligibility.donors WHERE id = $1',
@@ -215,7 +214,6 @@ describe('repositórios de eligibility (Postgres)', () => {
           email: `maria${seq}@example.com`,
         });
 
-        // up: cifra de novo, grava os índices cegos e o doador volta a ser achado pelo CPF e pelo nome.
         await new EncryptDonorIdentity1763100000000().up(runner);
       } finally {
         await runner.release();
@@ -253,7 +251,6 @@ describe('repositórios de eligibility (Postgres)', () => {
       const [raw] = await db.dataSource.query('SELECT * FROM eligibility.donors WHERE id = $1', [
         donor.id,
       ]);
-      // Cadastros anteriores à versão do termo ficam sem registro (não há como saber o que foi aceito).
       expect(raw.consentTermVersion).toBeNull();
       expect(raw.healthDataLegalBasis).toBeNull();
       expect(raw.personalDataLegalBasis).toBeNull();
@@ -262,25 +259,132 @@ describe('repositórios de eligibility (Postgres)', () => {
     });
   });
 
-  describe('migration do tipo sanguíneo (subchave do IV determinístico)', () => {
-    it('regrava os valores do formato anterior, e a busca por tipo sanguíneo volta a encontrá-los', async () => {
+  describe('migration que cifra os dados de saúde', () => {
+    it('volta para o formato em claro (down) e cifra de novo (up) sem perder dados', async () => {
       const donor = await newDonor();
-      await db.dataSource.query('UPDATE eligibility.donors SET "bloodType" = $1 WHERE id = $2', [
-        encryptDeterministicLegacy(BloodType.O_NEGATIVE),
-        donor.id,
-      ]);
-      expect(await donors.listAcceptingAlerts(BloodType.O_NEGATIVE)).toHaveLength(0);
+      donor.updateProfile({ bloodType: BloodType.O_NEGATIVE }, new Date());
+      donor.registerDonationCompleted('2026-09-01', '2026-10-02');
+      await donors.save(donor);
+      const period = await unfitness.create(
+        TemporaryUnfitness.draft({
+          donorId: donor.id,
+          reason: 'Tatuagem',
+          category: UnfitnessCategory.CLINIC,
+          startDate: '2026-09-01',
+          expectedEndDate: '2026-12-01',
+        }),
+      );
+      await assessments.create({
+        donorId: donor.id,
+        appointmentId: null,
+        result: EligibilityResult.TEMPORARY_UNFIT,
+        reasons: [IneligibilityReason.INSUFFICIENT_WEIGHT],
+        nextEligibilityDate: '2026-12-01',
+        origin: AssessmentSource.DONOR_QUERY,
+      });
 
       const runner = db.dataSource.createQueryRunner();
       try {
-        await new ReencryptBloodType1762100000000().up(runner);
+        await new EncryptHealthData1763300000000().down(runner);
+        const [legacyDonor] = await db.dataSource.query(
+          `SELECT sex::text AS sex, "lastDonationAt"::text AS "lastDonationAt", "donationDates",
+                  "permanentUnfit", "regularDonorDeclared"
+             FROM eligibility.donors WHERE id = $1`,
+          [donor.id],
+        );
+        expect(legacyDonor).toEqual({
+          sex: 'F',
+          lastDonationAt: '2026-09-01',
+          donationDates: ['2026-09-01'],
+          permanentUnfit: false,
+          regularDonorDeclared: false,
+        });
+        const [legacyPeriod] = await db.dataSource.query(
+          `SELECT category::text AS category, "startDate"::text AS "startDate"
+             FROM eligibility.temporary_unfitness WHERE id = $1`,
+          [period.id],
+        );
+        expect(legacyPeriod).toEqual({ category: 'CLINIC', startDate: '2026-09-01' });
+        const [legacyAssessment] = await db.dataSource.query(
+          `SELECT result::text AS result, reasons FROM eligibility.eligibility_assessments
+            WHERE "donorId" = $1`,
+          [donor.id],
+        );
+        expect(legacyAssessment).toEqual({
+          result: 'TEMPORARY_UNFIT',
+          reasons: ['INSUFFICIENT_WEIGHT'],
+        });
+
+        await new EncryptHealthData1763300000000().up(runner);
       } finally {
         await runner.release();
       }
 
-      const found = await donors.listAcceptingAlerts(BloodType.O_NEGATIVE);
-      expect(found.map((d) => d.id)).toEqual([donor.id]);
-      expect(found[0].bloodType).toBe(BloodType.O_NEGATIVE);
+      const [rawDonor] = await db.dataSource.query(
+        'SELECT * FROM eligibility.donors WHERE id = $1',
+        [donor.id],
+      );
+      for (const column of [
+        'sex',
+        'lastDonationAt',
+        'donationDates',
+        'permanentUnfit',
+        'bloodType',
+      ]) {
+        expect(String(rawDonor[column])).toMatch(/^gcm:/);
+      }
+      expect(rawDonor.bloodTypeIndex).toBe(bloodTypeIndex(BloodType.O_NEGATIVE));
+      const [rawPeriod] = await db.dataSource.query(
+        'SELECT * FROM eligibility.temporary_unfitness WHERE id = $1',
+        [period.id],
+      );
+      for (const column of ['category', 'startDate', 'expectedEndDate']) {
+        expect(String(rawPeriod[column])).toMatch(/^gcm:/);
+      }
+      const [rawAssessment] = await db.dataSource.query(
+        'SELECT * FROM eligibility.eligibility_assessments WHERE "donorId" = $1',
+        [donor.id],
+      );
+      for (const column of ['result', 'reasons', 'notices', 'nextEligibilityDate']) {
+        expect(String(rawAssessment[column])).toMatch(/^gcm:/);
+      }
+
+      expect(await donors.findById(donor.id)).toMatchObject({
+        sex: Sex.F,
+        lastDonationAt: '2026-09-01',
+        donationDates: ['2026-09-01'],
+        permanentUnfit: false,
+        bloodType: BloodType.O_NEGATIVE,
+      });
+      expect((await donors.listAcceptingAlerts(BloodType.O_NEGATIVE)).map((d) => d.id)).toEqual([
+        donor.id,
+      ]);
+      expect((await unfitness.findActive(donor.id, '2026-10-01'))?.id).toBe(period.id);
+      const [assessment] = await assessments.listByDonor(donor.id);
+      expect(assessment).toMatchObject({
+        result: EligibilityResult.TEMPORARY_UNFIT,
+        reasons: ['INSUFFICIENT_WEIGHT'],
+        nextEligibilityDate: '2026-12-01',
+      });
+      expect(await pendingSchemaChanges(db.dataSource)).toEqual([]);
+    });
+
+    it('tipo sanguíneo: o mesmo tipo não repete o texto cifrado, e o filtro usa o índice cego', async () => {
+      const first = await newDonor();
+      const second = await newDonor();
+      for (const donor of [first, second]) {
+        donor.updateProfile({ bloodType: BloodType.O_NEGATIVE }, new Date());
+        await donors.save(donor);
+      }
+
+      const rows = await db.dataSource.query(
+        'SELECT "bloodType", "bloodTypeIndex" FROM eligibility.donors WHERE id = ANY($1)',
+        [[first.id, second.id]],
+      );
+      expect(rows[0].bloodType).not.toBe(rows[1].bloodType);
+      expect(rows[0].bloodTypeIndex).toBe(rows[1].bloodTypeIndex);
+      expect(await donors.listAcceptingAlerts(BloodType.O_NEGATIVE)).toHaveLength(2);
+      expect(await donors.listAcceptingAlerts(BloodType.A_POSITIVE)).toHaveLength(0);
     });
   });
 
@@ -297,6 +401,7 @@ describe('repositórios de eligibility (Postgres)', () => {
             email: 'jovem@example.com',
             weightKg: 60,
             healthDataConsent: true,
+            consentTermVersion: CONSENT_TERM_VERSION,
             guardianName: 'Maria Responsável',
             guardianConsent: true,
           },
@@ -304,7 +409,6 @@ describe('repositórios de eligibility (Postgres)', () => {
         ),
       );
       created.updateDeclarations({ regularDonor: true });
-      // A avaliação só é aceita a partir dos 70 anos: registrada "no futuro" só para testar a gravação.
       created.registerMedicalClearance(
         '00000000-0000-4000-8000-0000000000bb',
         new Date('2080-01-02T15:00:00.000Z'),
@@ -348,7 +452,6 @@ describe('repositórios de eligibility (Postgres)', () => {
       await unfitness.save(created);
 
       expect(await unfitness.findActive(donor.id, '2026-10-01')).toBeNull();
-      // Vale até a véspera do encerramento; no próprio dia o doador já está liberado.
       expect((await unfitness.findActive(donor.id, '2026-09-14'))?.id).toBe(created.id);
       expect(await unfitness.findActive(donor.id, '2026-09-15')).toBeNull();
       expect((await unfitness.findByIdAndDonor(created.id, donor.id))?.actualEndDate).toBe(

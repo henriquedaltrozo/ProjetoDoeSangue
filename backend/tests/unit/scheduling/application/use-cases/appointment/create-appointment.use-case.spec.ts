@@ -49,6 +49,15 @@ describe('CreateAppointmentUseCase', () => {
     });
   });
 
+  it('token sem o claim emailVerified conta como e-mail não confirmado', async () => {
+    environment.eligibility.assessInternal.mockResolvedValue(eligible);
+    const { emailVerified: _omitted, ...semClaim } = donor('donor-1');
+
+    await expect(environment.create.execute(command(), semClaim)).rejects.toThrow(
+      /Confirme seu e-mail/,
+    );
+  });
+
   it('rejeita dateTime no passado', async () => {
     await expect(
       environment.create.execute(
@@ -100,7 +109,6 @@ describe('CreateAppointmentUseCase', () => {
       appointmentId: result.id,
       donationDate: toBusinessDate(result.dateTime),
     });
-    // Os e-mails do agendamento vão pelo outbox, na mesma transação do resultado da avaliação.
     const events = [...environment.outbox.events.values()];
     expect(events.map((e) => e.type)).toEqual([OutboxEventType.APPOINTMENT_CONFIRMED]);
     expect(events[0].payload).toEqual({ appointmentId: result.id });
@@ -150,7 +158,6 @@ describe('CreateAppointmentUseCase', () => {
 
       await environment.create.execute(command(), donor('donor-1'));
 
-      // 1ª transação: a reserva. 2ª (depois da avaliação): o resultado e o evento dos e-mails.
       expect(environment.unitOfWork.transactions).toBe(2);
       expect(environment.appointments.operationsInTransaction.slice(0, 5)).toEqual([
         'blockDonor',

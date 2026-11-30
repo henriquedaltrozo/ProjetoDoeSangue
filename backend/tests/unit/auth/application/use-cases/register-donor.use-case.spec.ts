@@ -1,3 +1,4 @@
+import { CONSENT_TERM_VERSION } from '@shared/domain/consent/consent-term';
 import { NotificationJobType, Role, Sex } from '@shared/domain/enums';
 import {
   ConflictError,
@@ -20,6 +21,7 @@ describe('RegisterDonorUseCase', () => {
     sex: Sex.F,
     weightKg: 60,
     healthDataConsent: true,
+    consentTermVersion: CONSENT_TERM_VERSION,
   };
 
   beforeEach(() => {
@@ -66,7 +68,6 @@ describe('RegisterDonorUseCase', () => {
         ),
       },
     ]);
-    // A conta nova começa sem o e-mail confirmado, aqui e no doador.
     expect(result.user.emailVerified).toBe(false);
     expect(env.eligibility.created[0]).toMatchObject({ emailVerified: false });
   });
@@ -130,7 +131,6 @@ describe('RegisterDonorUseCase', () => {
 
     it('conclui o cadastro (roll-forward) se o doador chegou a ser criado', async () => {
       env.eligibility.failure = lost();
-      // o eligibility criou o doador, mas a resposta não voltou: ele conhece o userId gerado
       const original = env.eligibility.createDonor.bind(env.eligibility);
       env.eligibility.createDonor = async (donor) => {
         env.eligibility.existing.set(donor.userId, 'donor-77');

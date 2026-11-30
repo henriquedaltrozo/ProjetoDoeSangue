@@ -31,7 +31,6 @@ describe('mappers do auth', () => {
       donorId: 'd1',
       loginFailures: 0,
     });
-    // O índice cego do e-mail (usado no login e na unicidade) acompanha o e-mail cifrado.
     expect(UserMapper.toOrm(user).emailIndex).toBe(emailIndex('a@x.com'));
   });
 

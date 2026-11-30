@@ -27,6 +27,8 @@ describe('mappers de persistência', () => {
       cancellationReason: null,
       confirmedAt: NOW,
       checkinAt: null,
+      guardianConsentCheckedAt: NOW,
+      guardianConsentCheckedBy: 'admin-1',
       completedAt: null,
       createdAt: NOW,
       updatedAt: NOW,

@@ -27,6 +27,7 @@ import { NOW } from '@test/support/builders';
 import { EligibilityResult } from '@shared/domain/enums';
 import { toBusinessDate } from '@shared/domain/time';
 import { ConflictError } from '@src/application/errors';
+import { AppointmentStatus } from '@src/domain/enums';
 
 /** Relógio controlável: o tempo só anda quando o teste manda. */
 export class FakeClock implements Clock {
@@ -114,6 +115,7 @@ export class FakeAppointmentRepository implements AppointmentRepository {
       (a) =>
         (!filter.status || a.status === filter.status) &&
         (!filter.collectionUnitId || a.collectionUnitId === filter.collectionUnitId) &&
+        (!filter.donorId || a.donorId === filter.donorId) &&
         (!filter.period || (a.dateTime >= filter.period.start && a.dateTime <= filter.period.end)),
     );
   }
@@ -180,6 +182,17 @@ export class FakeAppointmentRepository implements AppointmentRepository {
       (a) => donorIds.includes(a.donorId) && a.isOpenForDonor(now),
     );
     return [...new Set(open.map((a) => a.donorId))];
+  }
+
+  async removeStaleScheduled(createdBefore: Date): Promise<Appointment[]> {
+    const stale = [...this.appointments.values()].filter(
+      (a) => a.status === AppointmentStatus.SCHEDULED && a.createdAt < createdBefore,
+    );
+    for (const a of stale) {
+      this.appointments.delete(a.id);
+      this.removed.push(a.id);
+    }
+    return stale;
   }
 }
 
@@ -423,7 +436,6 @@ export class FakeAvailabilityCache implements AvailabilityCache {
 
 export function createEligibilityGateway() {
   return {
-    // Padrão: apto (os testes que precisam de outro resultado sobrescrevem).
     assessInternal: jest.fn().mockResolvedValue({
       id: 'assessment-default',
       result: EligibilityResult.ELIGIBLE,

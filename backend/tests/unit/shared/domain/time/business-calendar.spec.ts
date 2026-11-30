@@ -2,7 +2,6 @@ import { ageOn, businessDayInterval, toBusinessDate } from '@src/domain/time';
 
 describe('calendário do negócio (fuso de Brasília)', () => {
   it('a data de calendário segue Brasília, não UTC', () => {
-    // 22h de 10/10 em Brasília = 01h de 11/10 em UTC.
     expect(toBusinessDate(new Date('2026-10-11T01:00:00Z'))).toBe('2026-10-10');
     expect(toBusinessDate(new Date('2026-10-11T03:00:00Z'))).toBe('2026-10-11');
   });
@@ -15,10 +14,8 @@ describe('calendário do negócio (fuso de Brasília)', () => {
   });
 
   it('a idade só muda no dia do aniversário em Brasília', () => {
-    // véspera às 15h e às 22h em Brasília: ainda 17 anos
     expect(ageOn('2008-10-29', new Date('2026-10-28T18:00:00Z'))).toBe(17);
     expect(ageOn('2008-10-29', new Date('2026-10-29T01:00:00Z'))).toBe(17);
-    // no dia do aniversário
     expect(ageOn('2008-10-29', new Date('2026-10-29T03:00:00Z'))).toBe(18);
   });
 

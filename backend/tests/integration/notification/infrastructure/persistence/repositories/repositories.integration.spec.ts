@@ -56,7 +56,6 @@ describe('repositório de notification (Postgres)', () => {
     expect(await suppression.list(10)).toEqual([
       expect.objectContaining({ email: 'fulano@example.com', reason: 'spam' }),
     ]);
-    // No banco o endereço fica cifrado; a chave da lista é o índice cego do e-mail em minúsculas.
     const [stored] = await db.dataSource.query('SELECT * FROM notification.suppressed_recipients');
     expect(stored.email).toMatch(/^gcm:/);
     expect(JSON.stringify(stored)).not.toContain('fulano');
@@ -85,7 +84,6 @@ describe('repositório de notification (Postgres)', () => {
     const rows = await db.dataSource.query('SELECT * FROM notification.sent_notifications');
     expect(rows).toHaveLength(1);
     expect(rows[0].status).toBe(NotificationStatus.SENT);
-    // Destinatário, assunto e texto ficam cifrados; o índice cego permite a consulta de envio.
     expect(rows[0].recipient).toMatch(/^gcm:/);
     expect(rows[0].message).toMatch(/^gcm:/);
     expect(JSON.stringify(rows[0])).not.toContain('doador@example.com');
@@ -130,7 +128,6 @@ describe('repositório de notification (Postgres)', () => {
       'SELECT recipient, message, error FROM notification.sent_notifications',
     );
     const plain = (v: string | null) => (v === null ? null : decryptValue(v));
-    // A ordem por destinatário é feita depois de decifrar: no banco o texto cifrado não ordena.
     const decrypted = rows
       .map((r: { recipient: string; message: string; error: string | null }) => ({
         recipient: plain(r.recipient) as string,
@@ -141,21 +138,17 @@ describe('repositório de notification (Postgres)', () => {
         a.recipient.localeCompare(b.recipient),
       );
     expect(decrypted).toEqual([
-      // O motivo da falha (que trazia o e-mail) também sai.
       { recipient: '[removido]', message: '[removido]', error: '[removido]' },
       { recipient: 'outro@example.com', message: data.message, error: null },
     ]);
-    // O apagamento também derruba o índice cego: o endereço não pode mais ser reconhecido.
     const erased = await db.dataSource.query(
       `SELECT "recipientIndex" FROM notification.sent_notifications WHERE "donorId" = $1`,
       [data.donorId],
     );
     expect(erased).toEqual([{ recipientIndex: null }]);
-    // O titular fica marcado: e-mails dele que ainda estavam na fila não saem mais.
     expect(await logs.isErased(data.donorId, null)).toBe(true);
     expect(await logs.isErased(null, '00000000-0000-4000-8000-0000000000ff')).toBe(true);
     expect(await logs.isErased('00000000-0000-4000-8000-000000000002', null)).toBe(false);
-    // Repetir a exclusão (o job pode ser reprocessado) não falha.
     await logs.erasePersonalData(
       '00000000-0000-4000-8000-0000000000ff',
       data.donorId,
@@ -200,6 +193,25 @@ describe('repositório de notification (Postgres)', () => {
     expect(await logs.wasSent('job-1', 'doador@example.com')).toBe(true);
     expect(await suppression.reasonFor('Fulano@Example.com')).toBe('hard_bounce');
     expect(await pendingSchemaChanges(db.dataSource)).toEqual([]);
+  });
+
+  it('[LGPD] acha os endereços que o titular usou e os tira da lista de bloqueados', async () => {
+    const suppression = new SuppressionListTypeOrmRepository(
+      db.dataSource.getRepository(SuppressedRecipientOrmEntity),
+    );
+    await logs.save(NotificationLog.byEmail(data));
+    await suppression.add('doador@example.com', 'spam');
+    await suppression.add('outro@example.com', 'spam');
+
+    const indexes = await logs.recipientIndexesOf(
+      '99999999-9999-4999-8999-999999999999',
+      data.donorId ?? null,
+    );
+    expect(indexes).toEqual([emailIndex('doador@example.com')]);
+    expect(await suppression.removeByIndexes(indexes)).toBe(1);
+    expect(await suppression.removeByIndexes([])).toBe(0);
+    expect(await suppression.reasonFor('doador@example.com')).toBeNull();
+    expect(await suppression.reasonFor('outro@example.com')).toBe('spam');
   });
 
   it('grava a falha com o motivo (FAILURE)', async () => {

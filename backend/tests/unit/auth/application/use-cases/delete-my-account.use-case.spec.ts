@@ -79,7 +79,9 @@ describe('DeleteMyAccountUseCase', () => {
 
     expect(env.scheduling.canceledFor).toEqual(['donor-1']);
     expect(env.eligibility.anonymized).toEqual(['donor-1']);
-    expect(env.notifications.erasures).toEqual([{ userId: u.id, donorId: 'donor-1' }]);
+    expect(env.notifications.erasures).toEqual([
+      { userId: u.id, donorId: 'donor-1', emails: [u.email] },
+    ]);
     expect(env.revocation.revoked.has(u.id)).toBe(true);
     const saved = await env.users.findById(u.id);
     expect(saved).toMatchObject({

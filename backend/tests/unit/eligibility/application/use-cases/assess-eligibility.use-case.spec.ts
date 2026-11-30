@@ -11,6 +11,7 @@ import {
   buildAuditTrail,
 } from '@test/support/in-memory-repositories.fake';
 import { createTestDonor, createTestUnfitness, dateWithOffset } from '@test/support/fixtures.fake';
+import { AuditAction } from '@src/domain/entities/access-audit';
 import { addMonths } from '@src/domain/services/dates';
 
 const admin = { sub: 'admin-1', email: 'a@x.com', role: Role.ADMIN };
@@ -19,6 +20,7 @@ describe('AssessEligibilityUseCase', () => {
   let donors: InMemoryDonorRepository;
   let unfitness: InMemoryUnfitnessRepository;
   let assessments: InMemoryAssessmentRepository;
+  let audit: ReturnType<typeof buildAuditTrail>;
   let useCase: AssessEligibilityUseCase;
 
   const query = { donorId: 'donor-1', origin: AssessmentSource.DONOR_QUERY };
@@ -27,7 +29,14 @@ describe('AssessEligibilityUseCase', () => {
     donors = new InMemoryDonorRepository();
     unfitness = new InMemoryUnfitnessRepository();
     assessments = new InMemoryAssessmentRepository();
-    useCase = new AssessEligibilityUseCase(donors, unfitness, assessments, new FixedClock());
+    audit = buildAuditTrail();
+    useCase = new AssessEligibilityUseCase(
+      donors,
+      unfitness,
+      assessments,
+      new FixedClock(),
+      audit.trail,
+    );
   });
 
   it.each([AssessmentSource.POST_DONATION, AssessmentSource.APPOINTMENT_VALIDATION])(
@@ -41,10 +50,10 @@ describe('AssessEligibilityUseCase', () => {
     },
   );
 
-  it('a consulta pública responde sem gravar e ignora agendamento e dia da doação informados', async () => {
+  it('a consulta pública responde sem gravar e ignora o agendamento informado', async () => {
     donors.seed(createTestDonor());
     const result = await useCase.executeAs(
-      { ...query, appointmentId: 'appointment-x', donationDate: '2030-01-01' },
+      { ...query, appointmentId: 'appointment-x', donationDate: dateWithOffset(30) },
       admin,
     );
     expect(result.result).toBe(EligibilityResult.ELIGIBLE);
@@ -53,11 +62,52 @@ describe('AssessEligibilityUseCase', () => {
     expect(assessments.items).toHaveLength(0);
   });
 
+  it('a consulta pública confere as regras no dia da doação informado, como o agendamento', async () => {
+    const lastDonationAt = dateWithOffset(-10);
+    donors.seed(createTestDonor({ lastDonationAt }));
+
+    const hoje = await useCase.executeAs(query, admin);
+    const depoisDoIntervalo = await useCase.executeAs(
+      { ...query, donationDate: addMonths(lastDonationAt, 2) },
+      admin,
+    );
+
+    expect(hoje.result).toBe(EligibilityResult.TEMPORARY_UNFIT);
+    expect(depoisDoIntervalo.result).toBe(EligibilityResult.ELIGIBLE);
+    expect(assessments.items).toHaveLength(0);
+  });
+
   it('a consulta pública aponta a próxima data quando o doador ainda não pode doar', async () => {
     donors.seed(createTestDonor({ lastDonationAt: dateWithOffset(-10) }));
     const result = await useCase.executeAs(query, admin);
     expect(result.result).not.toBe(EligibilityResult.ELIGIBLE);
     expect(result.nextEligibilityDate).not.toBeNull();
+    expect(assessments.items).toHaveLength(0);
+  });
+
+  it('audita a consulta feita pela equipe, e não a do próprio doador nem a interna', async () => {
+    donors.seed(createTestDonor());
+    const owner = { sub: 'user-1', email: 'd@x.com', role: Role.DONOR, donorId: 'donor-1' };
+
+    await useCase.executeAs(query, owner);
+    await useCase.execute({ donorId: 'donor-1', origin: AssessmentSource.APPOINTMENT_VALIDATION });
+    expect(audit.accesses.items).toHaveLength(0);
+
+    await useCase.executeAs(query, admin);
+    expect(audit.accesses.items).toEqual([
+      expect.objectContaining({ donorId: 'donor-1', userId: 'admin-1', action: AuditAction.VIEW }),
+    ]);
+  });
+
+  it('não avalia o doador que excluiu a conta (consulta nem agendamento)', async () => {
+    const anonymized = createTestDonor();
+    anonymized.anonymize();
+    donors.seed(anonymized);
+
+    await expect(useCase.executeAs(query, admin)).rejects.toThrow(/excluiu a conta/);
+    await expect(
+      useCase.execute({ donorId: 'donor-1', origin: AssessmentSource.APPOINTMENT_VALIDATION }),
+    ).rejects.toThrow(/excluiu a conta/);
     expect(assessments.items).toHaveLength(0);
   });
 
@@ -136,7 +186,6 @@ describe('AssessEligibilityUseCase', () => {
 
     expect(result.result).toBe(EligibilityResult.TEMPORARY_UNFIT);
     expect(result.reasons).toContain('ACTIVE_TEMPORARY_UNFITNESS');
-    // A inaptidão vale até o dia previsto (inclusive): o doador volta no dia seguinte.
     expect(result.nextEligibilityDate).toBe(dateWithOffset(11));
   });
 

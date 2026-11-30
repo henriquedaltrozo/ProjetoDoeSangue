@@ -87,7 +87,6 @@ describe('LoginUseCase', () => {
       const u = await seedUser(env);
       const verify = env.hasher.verify.bind(env.hasher);
       env.hasher.verify = async (password, hash) => {
-        // Gravação concorrente: um admin desativa a conta e a senha é trocada no meio do login.
         const stored = env.users.items.get(u.id);
         if (stored) Object.assign(stored, { active: false, passwordHash: 'hash:outra' });
         return verify(password, hash);
@@ -116,7 +115,6 @@ describe('LoginUseCase', () => {
         email: u.email,
         role: Role.DONOR,
         donorId: null,
-        // O doador só agenda depois de confirmar o e-mail (ver o claim no scheduling).
         emailVerified: false,
       });
     });

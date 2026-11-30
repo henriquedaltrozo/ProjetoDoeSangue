@@ -3,6 +3,7 @@ import {
   toAuditResponse,
   toDataExportResponse,
   toDonorResponse,
+  toDonorSummaryResponse,
   toUnfitnessResponse,
 } from '@src/presentation/http/presenters/index';
 
@@ -98,6 +99,11 @@ describe('presenters do eligibility (contrato da API)', () => {
     expect(response.weightKg).toBe(60.5);
     expect(response.createdAt).toBe('2026-10-02T12:00:00.000Z');
     expect(response.donationDates).toEqual(['2026-09-01']);
+  });
+
+  it('Resumo do doador (listas do admin): só nome, CPF, tipo sanguíneo e situação, sem dado de saúde', () => {
+    const response = toDonorSummaryResponse(donor as never);
+    expect(keys(response)).toEqual(['active', 'bloodType', 'completeName', 'cpf', 'id']);
   });
 
   it('Assessment: contrato fixo e cópia dos motivos', () => {

@@ -25,6 +25,7 @@ describe('EligibilityHttpGateway (auth)', () => {
     email: 'maria@example.com',
     weightKg: 60,
     healthDataConsent: true,
+    consentTermVersion: '2026-11-18',
   };
   const remoteFailure = (status?: number, message?: string) =>
     new RemoteCallError('POST http://elig/donors', status, message, 'falha');

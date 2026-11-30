@@ -44,6 +44,15 @@ describe('consultas de agendamento', () => {
     });
   });
 
+  it('ListAppointmentsUseCase: filtra pelo doador (página do doador no painel)', async () => {
+    environment.appointments.appointments.set('a1', oneAppointment({ id: 'a1' }));
+    environment.appointments.appointments.set('a2', oneAppointment({ id: 'a2', donorId: 'outro' }));
+
+    const result = await environment.list.execute({ donorId: 'outro' });
+
+    expect(result.map((a) => a.id)).toEqual(['a2']);
+  });
+
   describe('ListDonorAppointmentsUseCase', () => {
     it('devolve só os agendamentos do doador, do mais recente ao mais antigo', async () => {
       environment.appointments.appointments.set(

@@ -57,7 +57,6 @@ describe('FindDonorsUseCase', () => {
 
   describe('searchPage', () => {
     beforeEach(() => {
-      // 25 doadores "Maria ..." (mais que uma página) além dos dois do início.
       for (let i = 1; i <= 25; i++) {
         const n = String(i).padStart(2, '0');
         donors.seed(

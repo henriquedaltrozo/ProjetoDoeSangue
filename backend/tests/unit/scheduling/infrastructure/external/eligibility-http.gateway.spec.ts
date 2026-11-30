@@ -1,7 +1,12 @@
 import type { ConfigService } from '@nestjs/config';
 import { BloodType } from '@shared/domain/enums';
 import { type InternalHttpClient, RemoteCallError } from '@shared/infrastructure/http';
-import { DependencyUnavailableError } from '@src/application/errors';
+import {
+  ConflictError,
+  DependencyUnavailableError,
+  InvalidEntryError,
+  NotFoundError,
+} from '@src/application/errors';
 import { EligibilityHttpGateway } from '@src/infrastructure/external/eligibility-http.gateway';
 
 describe('EligibilityHttpGateway (scheduling)', () => {
@@ -60,6 +65,49 @@ describe('EligibilityHttpGateway (scheduling)', () => {
       new DependencyUnavailableError(
         'Não foi possível concluir a operação com o serviço de elegibilidade (registrar doação concluída).',
       ),
+    );
+  });
+
+  it('na avaliação, doador inexistente vira NotFoundError e dado recusado vira InvalidEntryError', async () => {
+    http.send.mockRejectedValueOnce(
+      new RemoteCallError(
+        'POST http://elig/eligibility/internal/assess',
+        404,
+        'Doador não encontrado.',
+        'x',
+      ),
+    );
+    await expect(gateway.assessInternal({} as never)).rejects.toBeInstanceOf(NotFoundError);
+
+    http.send.mockRejectedValueOnce(
+      new RemoteCallError(
+        'POST http://elig/eligibility/internal/assess',
+        400,
+        'donorId inválido',
+        'x',
+      ),
+    );
+    await expect(gateway.assessInternal({} as never)).rejects.toThrow(
+      new InvalidEntryError('donorId inválido'),
+    );
+
+    http.send.mockRejectedValueOnce(
+      new RemoteCallError(
+        'POST http://elig/eligibility/internal/assess',
+        409,
+        'Este doador excluiu a conta',
+        'x',
+      ),
+    );
+    await expect(gateway.assessInternal({} as never)).rejects.toThrow(
+      new ConflictError('Este doador excluiu a conta'),
+    );
+
+    http.send.mockRejectedValueOnce(
+      new RemoteCallError('POST http://elig/eligibility/internal/assess', 503, undefined, 'x'),
+    );
+    await expect(gateway.assessInternal({} as never)).rejects.toBeInstanceOf(
+      DependencyUnavailableError,
     );
   });
 

@@ -40,7 +40,7 @@ describe('casos de uso de unidades de coleta', () => {
       operatingHours: null,
     });
     expect(repo.units.get(unit.id)).toMatchObject(unit);
-    expect(unit).not.toBe(repo.units.get(unit.id)); // output é cópia, não a entidade
+    expect(unit).not.toBe(repo.units.get(unit.id));
   });
 
   it('rejeita capacidade menor que 1', async () => {
@@ -93,7 +93,6 @@ describe('casos de uso de unidades de coleta', () => {
           oneAppointment({ id, collectionUnitId: 'unit-b', ...partial }),
         );
       add('futuro', { dateTime: hoursFromNow(30) });
-      // Hoje, com o horário já passado: o doador atrasado ainda poderia fazer check-in.
       add('hoje-passado', { dateTime: hoursFromNow(-2) });
       add('ontem', { dateTime: hoursFromNow(-24) });
       add('checkin', { status: AppointmentStatus.CHECKIN_PERFORMED });
@@ -122,12 +121,10 @@ describe('casos de uso de unidades de coleta', () => {
       expect(status('checkin')).toBe(AppointmentStatus.CHECKIN_PERFORMED);
       expect(status('outra')).toBe(AppointmentStatus.ELIGIBILITY_CONFIRMED);
       expect(env.publisher.cancelReminder24H).toHaveBeenCalledWith('futuro');
-      // Cada cancelamento gera, na mesma transação, o evento do aviso ao doador.
       expect([...env.outbox.events.values()].map((e) => e.payload)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             appointmentId: 'futuro',
-            reason: UNIT_DEACTIVATED_REASON,
             canceledByStaff: true,
           }),
         ]),

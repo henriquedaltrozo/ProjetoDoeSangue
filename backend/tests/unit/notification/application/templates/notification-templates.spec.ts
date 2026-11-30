@@ -1,3 +1,5 @@
+import { existsSync } from 'fs';
+import { join } from 'path';
 import { AssessmentNotice, NotificationJobType } from '@shared/domain/enums';
 import { escapeHtml, renderEmail } from '@src/application/templates/email-layout';
 import {
@@ -16,6 +18,7 @@ import {
   formatDateTimeAppointment,
   formatDayAndTime,
   greet,
+  GUARDIAN_TERM_PATH,
 } from '@src/application/templates/notification-templates';
 
 const ctx = { frontendUrl: 'http://front.test' };
@@ -24,7 +27,6 @@ const base = {
   donorId: 'donor-1',
   donorName: 'Fulano',
   recipientEmail: 'fulano@example.com',
-  // 13:00 UTC = 10:00 em Brasília
   dateTime: '2026-10-10T13:00:00.000Z',
   collectionUnitName: 'Unidade Central',
 };
@@ -47,7 +49,6 @@ describe('layout dos e-mails', () => {
       'Olá, Ana!\n\nPrimeiro parágrafo.\n\nAgendar: http://front.test/schedule\n\nDepois do botão.\n\n--\nRodapé.',
     );
     expect(html).toContain('<a href="http://front.test/schedule"');
-    // Declarado como português, para o Gmail/Chrome não "traduzirem" o texto.
     expect(html).toContain('<html lang="pt-BR" translate="no">');
     expect(html).toContain('Primeiro parágrafo.');
     expect(html).toContain('Rodapé.');
@@ -115,15 +116,34 @@ describe('modelos de e-mail', () => {
         ctx,
       );
       expect(message).toContain('termo de consentimento assinado pelo seu responsável legal');
+      expect(message).toContain('a cópia do documento com foto dele');
+      expect(message).toContain('http://front.test/documentos/termo-consentimento-menor.pdf');
+    });
+
+    it('sem o aviso, não traz o modelo do termo', () => {
+      const { message } = composeReminder24H(
+        { type: NotificationJobType.REMINDER_24H, ...base },
+        ctx,
+      );
+      expect(message).not.toContain('termo-consentimento-menor.pdf');
     });
   });
 
+  it('o modelo do termo citado nos e-mails existe no front', () => {
+    expect(
+      existsSync(join(__dirname, '../../../../../../frontend/public', GUARDIAN_TERM_PATH)),
+    ).toBe(true);
+  });
+
   it('pedido de confirmação traz o botão e a dica de cancelar', () => {
-    const { subject, message } = composeAttendanceConfirmation({
-      type: NotificationJobType.ATTENDANCE_CONFIRMATION,
-      ...base,
-      confirmationUrl: url,
-    });
+    const { subject, message } = composeAttendanceConfirmation(
+      {
+        type: NotificationJobType.ATTENDANCE_CONFIRMATION,
+        ...base,
+        confirmationUrl: url,
+      },
+      ctx,
+    );
     expect(subject).toBe('Confirme sua presença na doação de sangue');
     expect(message).toContain(url);
     expect(message).toContain('cancele pelo sistema');

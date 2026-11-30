@@ -23,7 +23,6 @@ describe('NotificationsQueuePublisher (auth)', () => {
       expect.objectContaining({ sealed: expect.stringMatching(/^gcm:/) }),
       DEFAULT_JOB_OPTIONS,
     );
-    // O Redis não vê o e-mail nem o link com o token: só o conteúdo cifrado.
     const data = queue.add.mock.calls[0][1];
     expect(isSealed(data)).toBe(true);
     expect(JSON.stringify(data)).not.toContain('ana@example.com');
@@ -54,7 +53,6 @@ describe('NotificationsQueuePublisher (auth)', () => {
       expect.objectContaining({
         attempts: DEFAULT_JOB_OPTIONS.attempts,
         jobId: 'account-notice-1',
-        // Concluídos ficam 7 dias: uma entrega repetida com o mesmo jobId é ignorada.
         removeOnComplete: { age: 7 * 24 * 3600 },
       }),
     );
