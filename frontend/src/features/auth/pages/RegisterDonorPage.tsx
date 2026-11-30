@@ -5,8 +5,7 @@ import type { z } from 'zod'
 import { useRegisterDonor } from '@/features/auth/hooks/useAuth'
 import { registerDonorSchema } from '@/features/auth/schemas'
 import { ageFromBirthDate, declarationsForAge } from '@/shared/lib/age'
-import { CONSENT_TERM_VERSION } from '@/shared/lib/consent'
-import { businessDate, formatDate } from '@/shared/lib/format'
+import { businessDate } from '@/shared/lib/format'
 import { maskCpf, maskPhone } from '@/shared/lib/masks'
 import { usePageTitle } from '@/shared/lib/usePageTitle'
 import { BLOOD_TYPES, REGULAR_DONOR_HINT, SEX_LABEL, SEXES } from '@/shared/types'
@@ -176,8 +175,7 @@ export function RegisterDonorPage() {
               meu perfil.{' '}
               <a href="/privacy" target="_blank" rel="noreferrer" className="font-medium text-red-700 underline">
                 Saiba como usamos seus dados
-              </a>{' '}
-              (termo versão {formatDate(CONSENT_TERM_VERSION)}).
+              </a>
             </span>
           </label>
           {errors.healthDataConsent?.message && (
