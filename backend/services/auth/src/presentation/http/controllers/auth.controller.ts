@@ -21,6 +21,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request, Response } from 'express';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { AuthResult } from '../../../application/dto/user.output';
+import { NotAuthenticatedError } from '../../../application/errors/application.errors';
 import { DeactivateAdminUseCase } from '../../../application/use-cases/deactivate-admin.use-case';
 import { DeleteMyAccountUseCase } from '../../../application/use-cases/delete-my-account.use-case';
 import { ForgotPasswordUseCase } from '../../../application/use-cases/forgot-password.use-case';
@@ -148,23 +149,19 @@ export class AuthController {
     try {
       return this.withCookie(res, await this.refreshSessionUseCase.execute(refreshToken));
     } catch (err) {
-      clearRefreshCookie(res, this.config);
+      if (err instanceof NotAuthenticatedError) clearRefreshCookie(res, this.config);
       throw err;
     }
   }
 
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 60, ttl: 15 * 60 * 1000 } })
   @HttpCode(HttpStatus.NO_CONTENT)
   @Post('logout')
   @ApiOperation({ summary: 'Revoga o refresh token do cookie e limpa o cookie' })
-  async logout(
-    @CurrentUser() user: Actor,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<void> {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
     requireAllowedOrigin(req, this.config);
-    await this.logoutUseCase.execute(user.sub, readRefreshCookie(req));
+    await this.logoutUseCase.execute(readRefreshCookie(req));
     clearRefreshCookie(res, this.config);
   }
 

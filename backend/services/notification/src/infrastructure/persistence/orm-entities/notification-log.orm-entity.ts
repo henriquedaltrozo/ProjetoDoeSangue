@@ -9,7 +9,6 @@ import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from 
  * modelagem original; implementado aqui junto com o worker).
  */
 @Entity({ name: 'sent_notifications', schema: 'notification' })
-// Consulta de cada envio (EmailNotifier.wasSent): sem índice, ficaria mais lenta a cada e-mail gravado.
 @Index(['jobId', 'recipientIndex'])
 export class NotificationLogOrmEntity {
   @PrimaryGeneratedColumn('uuid')

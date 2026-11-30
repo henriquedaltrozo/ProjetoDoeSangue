@@ -50,7 +50,7 @@ export interface CollectionUnitProps {
   uf: string;
   phone: string;
   simultaneousCapacity: number;
-  /** Estrutura por dia da semana, ex: {"seg": ["08:00-17:00"]}. Informativo por enquanto. */
+  /** Estrutura por dia da semana, ex: {"seg": ["08:00-17:00"]}. Quando preenchida, só aceita agendamentos dentro das faixas (ver ensureOpenAt). */
   operatingHours: OperatingHours | null;
   active: boolean;
   createdAt: Date;

@@ -6,7 +6,7 @@ import {
   STATES_WITH_EXPECTED_ATTENDANCE,
   SLOT_OCCUPYING_STATES,
 } from './appointments.constants';
-import type { AssessmentNotice } from '@shared/domain/enums';
+import { AssessmentNotice } from '@shared/domain/enums';
 import { toBusinessDate } from '@shared/domain/time';
 
 export interface AppointmentProps {
@@ -28,6 +28,12 @@ export interface AppointmentProps {
   /** Quando o doador (ou um admin) confirmou a presença; nulo enquanto não confirmou. */
   confirmedAt: Date | null;
   checkinAt: Date | null;
+  /**
+   * Menor de 18 anos: quando a equipe conferiu, no check-in, o termo assinado pelo responsável legal, e
+   * o id do admin que conferiu. Nulos quando o termo não é exigido. Ausentes equivalem a nulos.
+   */
+  guardianConsentCheckedAt?: Date | null;
+  guardianConsentCheckedBy?: string | null;
   completedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -42,6 +48,16 @@ export interface NewAppointment {
   campaignId: string | null;
   dateTime: Date;
   status: AppointmentStatus;
+}
+
+/** Dados do check-in que dependem da reavaliação e de quem atende. */
+export interface CheckinData {
+  /** Avisos da reavaliação do dia: dizem se o termo do responsável é exigido. */
+  notices: AssessmentNotice[];
+  /** A equipe declarou ter conferido o termo assinado, apresentado na unidade. */
+  guardianConsentChecked: boolean;
+  /** Id do admin que faz o check-in. */
+  staffId: string;
 }
 
 export interface NewAppointmentData {
@@ -76,6 +92,8 @@ export class Appointment implements AppointmentProps {
   readonly cancellationReason: string | null;
   readonly confirmedAt: Date | null;
   readonly checkinAt: Date | null;
+  readonly guardianConsentCheckedAt: Date | null;
+  readonly guardianConsentCheckedBy: string | null;
   readonly completedAt: Date | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -84,6 +102,8 @@ export class Appointment implements AppointmentProps {
   constructor(props: AppointmentProps) {
     Object.assign(this, props);
     this.eligibilityNotices = props.eligibilityNotices ?? [];
+    this.guardianConsentCheckedAt = props.guardianConsentCheckedAt ?? null;
+    this.guardianConsentCheckedBy = props.guardianConsentCheckedBy ?? null;
   }
 
   /**
@@ -95,7 +115,6 @@ export class Appointment implements AppointmentProps {
     if (Number.isNaN(data.dateTime.getTime()) || data.dateTime.getTime() <= now.getTime()) {
       throw new InvalidValueError('A data/hora do agendamento deve ser válida e estar no futuro.');
     }
-    // O fuso de Brasília tem deslocamento de horas inteiras: alinhar em UTC é alinhar no horário local.
     if (
       data.dateTime.getUTCMinutes() % SLOT_MINUTES !== 0 ||
       data.dateTime.getUTCSeconds() !== 0 ||
@@ -199,11 +218,11 @@ export class Appointment implements AppointmentProps {
   }
 
   /**
-   * ELIGIBILITY_CONFIRMED | CONFIRMED -> CHECKIN_PERFORMED. Só no dia do agendamento (horário de
-   * Brasília), a qualquer hora dele: o check-in é a chegada do doador à unidade. Antes do dia, a
-   * doação ainda não aconteceu; depois, o certo é marcar o não comparecimento.
+   * Se o check-in é possível agora: presença esperada e no dia do agendamento (horário de Brasília), a
+   * qualquer hora dele, porque o check-in é a chegada do doador à unidade. Antes do dia, a doação
+   * ainda não aconteceu; depois, o certo é marcar o não comparecimento.
    */
-  makeCheckin(now: Date): void {
+  ensureCanCheckin(now: Date): void {
     if (!this.awaitsAttendance()) {
       throw new BusinessRuleError('O agendamento não está em um estado que permita check-in.');
     }
@@ -213,7 +232,38 @@ export class Appointment implements AppointmentProps {
         `O check-in só pode ser feito no dia do agendamento (${day}/${month}/${year}).`,
       );
     }
-    this.mutate({ status: AppointmentStatus.CHECKIN_PERFORMED, checkinAt: now });
+  }
+
+  /**
+   * ELIGIBILITY_CONFIRMED | CONFIRMED -> CHECKIN_PERFORMED. Para menor de 18 anos (aviso da
+   * reavaliação do dia), exige que a equipe tenha conferido o termo assinado pelo responsável legal, e
+   * guarda quem conferiu e quando. Cada agendamento tem o seu check-in: a conferência é por doação.
+   */
+  makeCheckin(now: Date, data: CheckinData): void {
+    this.ensureCanCheckin(now);
+    const required = data.notices.includes(AssessmentNotice.BRING_GUARDIAN_CONSENT);
+    if (required && !data.guardianConsentChecked) {
+      throw new BusinessRuleError(
+        'Doador menor de 18 anos: confira o termo de consentimento assinado pelo responsável legal e a cópia do documento dele, e confirme a conferência para fazer o check-in.',
+      );
+    }
+    this.mutate({
+      status: AppointmentStatus.CHECKIN_PERFORMED,
+      checkinAt: now,
+      guardianConsentCheckedAt: required ? now : null,
+      guardianConsentCheckedBy: required ? data.staffId : null,
+    });
+  }
+
+  /**
+   * Passa a avisar que o termo do responsável é exigido, quando só a reavaliação do check-in descobriu
+   * isso (ex.: a data de nascimento foi corrigida depois do agendamento). Devolve se algo mudou.
+   */
+  requireGuardianConsent(notices: AssessmentNotice[]): boolean {
+    const notice = AssessmentNotice.BRING_GUARDIAN_CONSENT;
+    if (!notices.includes(notice) || this.eligibilityNotices.includes(notice)) return false;
+    this.mutate({ eligibilityNotices: [...this.eligibilityNotices, notice] });
+    return true;
   }
 
   /** CHECKIN_PERFORMED -> COMPLETED. */
@@ -266,6 +316,11 @@ export class Appointment implements AppointmentProps {
       );
     }
     this.mutate({ status: AppointmentStatus.CANCELED, cancellationReason: reason ?? null });
+  }
+
+  /** [LGPD] Apaga o motivo do cancelamento (texto livre) na exclusão da conta do doador. */
+  eraseCancellationReason(): void {
+    this.mutate({ cancellationReason: null });
   }
 
   /** Único ponto de alteração de estado: só os métodos de domínio mudam a entidade. */

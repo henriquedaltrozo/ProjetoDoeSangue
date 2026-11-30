@@ -25,9 +25,6 @@ export class AnonymizeDataUseCase {
     const donor = await loadDonorOrFail(this.donors, donorId);
     const { userId } = donor;
     donor.anonymize();
-    // Os motivos (texto livre) saem primeiro: se a gravação do doador falhar depois, o pedido é
-    // repetido (tudo aqui é idempotente) e nenhum dado identificante sobra. Na ordem inversa, uma
-    // falha deixaria o doador já anonimizado com os motivos ainda legíveis.
     await this.unfitness.replaceReasons(donorId, TEXT_ANONYMIZED);
     await this.donors.save(donor);
     await this.audit.record(donorId, { sub: userId, role: Role.DONOR }, AuditAction.ANONYMIZATION);

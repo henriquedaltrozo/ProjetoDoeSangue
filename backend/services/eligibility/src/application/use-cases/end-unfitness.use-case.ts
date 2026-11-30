@@ -8,8 +8,10 @@ import {
   toTemporaryUnfitnessOutput,
 } from '../dto';
 import { NotFoundError } from '../errors';
+import { DONOR_REPOSITORY, type DonorRepository } from '../ports/donor.repository';
 import { UNFITNESS_REPOSITORY, type UnfitnessRepository } from '../ports/unfitness.repository';
 import { AuditTrail } from '../services/audit-trail';
+import { loadDonorOrFail } from './shared/load-donor';
 
 /**
  * [admin] Encerra antecipadamente um período de inaptidão ainda em aberto (actualEndDate nula) - ex.:
@@ -17,9 +19,10 @@ import { AuditTrail } from '../services/audit-trail';
  * doar hoje. Auditado.
  */
 export class EndUnfitnessUseCase {
-  static readonly inject = [UNFITNESS_REPOSITORY, CLOCK, AuditTrail] as const;
+  static readonly inject = [DONOR_REPOSITORY, UNFITNESS_REPOSITORY, CLOCK, AuditTrail] as const;
 
   constructor(
+    private readonly donors: DonorRepository,
     private readonly unfitness: UnfitnessRepository,
     private readonly clock: Clock,
     private readonly audit: AuditTrail,
@@ -31,6 +34,7 @@ export class EndUnfitnessUseCase {
     input: EndTemporaryUnfitnessInput,
     actor: Actor,
   ): Promise<TemporaryUnfitnessOutput> {
+    (await loadDonorOrFail(this.donors, donorId)).ensureActive();
     const unfitness = await this.unfitness.findByIdAndDonor(unfitnessId, donorId);
     if (!unfitness) {
       throw new NotFoundError('Período de inaptidão não encontrado.');

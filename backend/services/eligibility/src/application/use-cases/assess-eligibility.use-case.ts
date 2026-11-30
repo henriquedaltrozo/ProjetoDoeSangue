@@ -1,3 +1,5 @@
+import { AuditAction } from '../../domain/entities/access-audit';
+import { AuditTrail } from '../services/audit-trail';
 import {
   type EligibilityAssessmentOutput,
   type EligibilityCheckOutput,
@@ -11,7 +13,7 @@ import { ASSESSMENT_REPOSITORY, type AssessmentRepository } from '../ports/asses
 import { DONOR_REPOSITORY, type DonorRepository } from '../ports/donor.repository';
 import { UNFITNESS_REPOSITORY, type UnfitnessRepository } from '../ports/unfitness.repository';
 import { loadDonorOrFail } from './shared/load-donor';
-import { AssessmentSource } from '@shared/domain/enums';
+import { AssessmentSource, Role } from '@shared/domain/enums';
 import { AccessDeniedError } from '../errors';
 
 /**
@@ -26,6 +28,7 @@ export class AssessEligibilityUseCase {
     UNFITNESS_REPOSITORY,
     ASSESSMENT_REPOSITORY,
     CLOCK,
+    AuditTrail,
   ] as const;
 
   constructor(
@@ -33,12 +36,14 @@ export class AssessEligibilityUseCase {
     private readonly unfitness: UnfitnessRepository,
     private readonly assessments: AssessmentRepository,
     private readonly clock: Clock,
+    private readonly audit: AuditTrail,
   ) {}
 
   /**
    * Variante do endpoint público: o doador só consulta a si mesmo (admin consulta qualquer um), e só
-   * como consulta. As avaliações de agendamento e de pós-doação vêm do scheduling pela rota interna,
-   * que é quem conhece o agendamento e o dia da doação.
+   * como consulta. Com `donationDate`, as regras são conferidas nesse dia, como no agendamento (a
+   * tela de agendamento avalia a data escolhida antes de enviar). As avaliações de agendamento e de
+   * pós-doação vêm do scheduling pela rota interna. A consulta feita pela equipe é auditada.
    */
   async executeAs(dto: AssessEligibilityInput, actor: Actor): Promise<EligibilityCheckOutput> {
     requireOwnerOrAdmin(actor, dto.donorId);
@@ -46,7 +51,10 @@ export class AssessEligibilityUseCase {
       throw new AccessDeniedError('Esta origem de avaliação é reservada ao processamento interno.');
     }
     const now = this.clock.now();
-    const outcome = await this.evaluate(dto.donorId, now);
+    const outcome = await this.evaluate(dto.donorId, now, dto.donationDate);
+    if (actor.role === Role.ADMIN) {
+      await this.audit.record(dto.donorId, actor, AuditAction.VIEW);
+    }
     return {
       donorId: dto.donorId,
       result: outcome.result,
@@ -83,7 +91,7 @@ export class AssessEligibilityUseCase {
 
   private async evaluate(donorId: string, now: Date, donationDate?: string) {
     const donor = await loadDonorOrFail(this.donors, donorId);
-    // A inaptidão que importa é a que estará em vigor no dia da doação, não hoje.
+    donor.ensureActive();
     const activeUnfitness = donor.permanentUnfit
       ? null
       : await this.unfitness.findActive(donor.id, effectiveDonationDay(now, donationDate));

@@ -34,13 +34,36 @@ export interface DonorResponse {
   receiveAlerts: boolean;
 }
 
+/**
+ * [LGPD - minimização] Doador numa lista do painel admin: só o que a lista mostra (nome, CPF para
+ * distinguir homônimos e tipo sanguíneo). O cadastro completo, com os dados de saúde, sai só em
+ * GET /donors/:id, auditado como VIEW.
+ */
+export interface DonorSummaryResponse {
+  id: string;
+  completeName: string;
+  cpf: string;
+  bloodType: BloodType | null;
+  active: boolean;
+}
+
 /** Uma página da busca de doadores do painel admin. */
 export interface DonorSearchResponse {
-  items: DonorResponse[];
+  items: DonorSummaryResponse[];
   /** Total encontrado pela busca, em todas as páginas. */
   total: number;
   page: number;
   pageSize: number;
+}
+
+export function toDonorSummaryResponse(donor: DonorOutput): DonorSummaryResponse {
+  return {
+    id: donor.id,
+    completeName: donor.completeName,
+    cpf: donor.cpf,
+    bloodType: donor.bloodType,
+    active: donor.active,
+  };
 }
 
 export function toDonorResponse(donor: DonorOutput): DonorResponse {

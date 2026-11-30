@@ -91,10 +91,8 @@ const USE_CASES = [
     ),
     InfrastructureModule,
     SharedAuthModule,
-    // Limite por IP nas rotas públicas que o usam (ex.: descadastro dos avisos).
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 60 }]),
   ],
-  // Os internos vêm antes: `GET /donors/internal/...` precisa casar antes de `GET /donors/:id`.
   controllers: [
     InternalDonorsController,
     InternalEligibilityController,

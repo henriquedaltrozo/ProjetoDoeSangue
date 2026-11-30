@@ -30,18 +30,17 @@ export function mailRatePerSecond(env: NodeJS.ProcessEnv = process.env): number 
 }
 
 /**
- * Worker BullMQ - único consumidor da fila `notifications`. Não expõe
- * HTTP (ver AppModule/main.ts): é assim que o notification-service
- * respeita a arquitetura ("não recebe requisições HTTP do gateway").
- * Só repassa o job ao caso de uso; erros propagam para o BullMQ aplicar
- * retry/backoff. Um job de tipo desconhecido é ignorado (com aviso), sem retry.
- */
-/**
  * Quantos jobs o worker processa ao mesmo tempo. Um envio por SMTP leva cerca de 1 s; com um por
  * vez, o ritmo real ficaria perto de 1 e-mail por segundo, abaixo do limite configurado.
  */
 export const MAIL_CONCURRENCY = 5;
 
+/**
+ * Worker BullMQ - único consumidor da fila `notifications`. As rotas HTTP do serviço são só as de
+ * acompanhamento (admin), o webhook do provedor de e-mail e o /health. Só repassa o job ao caso de
+ * uso; erros propagam para o BullMQ aplicar retry/backoff. Um job de tipo desconhecido é ignorado
+ * (com aviso), sem retry.
+ */
 @Processor(NOTIFICATIONS_QUEUE_NAME, {
   concurrency: MAIL_CONCURRENCY,
   limiter: { max: mailRatePerSecond(), duration: 1000 },
@@ -66,7 +65,6 @@ export class NotificationsProcessor extends WorkerHost {
       this.logger.warn(`Job de tipo desconhecido recebido: ${job.name}`);
       return;
     }
-    // O corpo vem cifrado (ver os publicadores); jobs enfileirados antes da cifra continuam legíveis.
     await this.dispatchNotification.execute(
       this.payloads.open<NotificationJobPayload>(job.data),
       job.id,

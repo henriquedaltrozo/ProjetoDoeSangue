@@ -8,7 +8,7 @@ import { deriveSubkey } from './encrypted-column.transformer';
  * consegue recalcular o índice sem a chave, e o rótulo de uso (`purpose`) impede que o mesmo texto
  * gere o mesmo índice em campos diferentes.
  */
-export type BlindIndexPurpose = 'cpf' | 'email' | 'name-word';
+export type BlindIndexPurpose = 'cpf' | 'email' | 'name-word' | 'blood-type';
 
 const INDEX_LABEL = 'doesangue:blind-index:v1';
 
@@ -23,6 +23,13 @@ export function blindIndex(purpose: BlindIndexPurpose, value: string): string {
  * caracteres ficam: o pseudônimo de um doador anonimizado não é só dígitos e não pode colidir com outro.
  */
 export const cpfIndex = (cpf: string): string => blindIndex('cpf', cpf.replace(/[.\-\s]/g, ''));
+
+/**
+ * Índice do tipo sanguíneo, para o filtro das campanhas urgentes: o tipo fica cifrado com IV
+ * aleatório (o texto cifrado não repete para o mesmo tipo), e a busca por igualdade usa este índice.
+ * Com só 8 valores possíveis, quem tem a chave recalcula os 8 índices; sem a chave, não.
+ */
+export const bloodTypeIndex = (bloodType: string): string => blindIndex('blood-type', bloodType);
 
 /** Índice do e-mail, sem diferenciar maiúsculas nem espaços nas pontas. */
 export const emailIndex = (email: string): string =>

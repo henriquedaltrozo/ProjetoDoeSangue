@@ -19,6 +19,8 @@ export interface SuppressionList {
   /** Bloqueia (ou atualiza o motivo de) um endereço. */
   add(email: string, reason: string): Promise<void>;
   remove(email: string): Promise<boolean>;
+  /** [LGPD] Tira os endereços da lista, pelos índices cegos deles. Devolve quantos saíram. */
+  removeByIndexes(indexes: string[]): Promise<number>;
   /** Mais recentes primeiro. */
   list(limit: number): Promise<SuppressedRecipient[]>;
 }

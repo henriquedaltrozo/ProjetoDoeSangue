@@ -35,16 +35,23 @@ export class TemporaryUnfitnessOrmEntity {
   @Column({ type: 'text', transformer: encryptedColumn<string>() })
   reason: string;
 
-  @Column({ type: 'enum', enum: UnfitnessCategory })
+  /**
+   * Categoria e datas (AAAA-MM-DD) do período - dados de saúde, cifrados em repouso. Por isso o
+   * filtro "em vigor na data" é feito no código (TemporaryUnfitness#isActiveAt), e não no banco.
+   */
+  @Column({
+    type: 'text',
+    transformer: encryptedColumn<UnfitnessCategory>({ parse: (raw) => raw as UnfitnessCategory }),
+  })
   category: UnfitnessCategory;
 
-  @Column({ type: 'date' })
+  @Column({ type: 'text', transformer: encryptedColumn<string>() })
   startDate: string;
 
-  @Column({ type: 'date', nullable: true })
+  @Column({ type: 'text', nullable: true, transformer: encryptedColumn<string>() })
   expectedEndDate: string | null;
 
-  @Column({ type: 'date', nullable: true })
+  @Column({ type: 'text', nullable: true, transformer: encryptedColumn<string>() })
   actualEndDate: string | null;
 
   @Column({ type: 'uuid', nullable: true })

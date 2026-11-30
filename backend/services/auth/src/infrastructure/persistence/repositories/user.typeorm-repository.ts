@@ -73,7 +73,6 @@ export class UserTypeOrmRepository implements UserRepository {
     try {
       await this.repo.save(UserMapper.toOrm(user));
     } catch (err) {
-      // Dois cadastros simultâneos com o mesmo e-mail: o índice único decide quem fica.
       if (isUniqueViolation(err)) throw new ConflictError('E-mail já cadastrado.');
       throw err;
     }

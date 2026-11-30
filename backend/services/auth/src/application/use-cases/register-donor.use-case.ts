@@ -24,7 +24,7 @@ export interface RegisterDonorInput extends DonorDeclarationsInput {
   weightKg: number;
   bloodType?: BloodType;
   healthDataConsent: boolean;
-  consentTermVersion?: string;
+  consentTermVersion: string;
 }
 
 /**
@@ -104,8 +104,6 @@ export class RegisterDonorUseCase {
       throw new ConflictError('E-mail já cadastrado.');
     }
 
-    // Se a tentativa anterior chegou a criar o Donor, só falta vincular. Se a consulta falhar,
-    // o erro sobe e o User continua pendente (nada é apagado às cegas).
     let donorId = await this.eligibility.findDonorIdByUser(user.id);
     if (!donorId) {
       try {
@@ -124,7 +122,6 @@ export class RegisterDonorUseCase {
       cpf: input.cpf,
       birthDate: input.birthDate,
       sex: input.sex,
-      // O mesmo e-mail da conta (já normalizado em minúsculas).
       email: user.email,
       phone: input.phone,
       weightKg: input.weightKg,
@@ -136,7 +133,6 @@ export class RegisterDonorUseCase {
       donatedBefore60: input.donatedBefore60,
       regularDonor: input.regularDonor,
       lastDonationDate: input.lastDonationDate,
-      // Cadastro novo: o e-mail ainda não foi confirmado (campanhas só depois da confirmação).
       emailVerified: user.emailVerified,
     });
     return donor.id;
@@ -157,8 +153,6 @@ export class RegisterDonorUseCase {
 
   /** Devolve o id do Donor (roll-forward) ou desfaz o User e relança o erro original. */
   private async resolveUncertainOutcome(user: User, error: unknown): Promise<string> {
-    // Recusa definitiva do eligibility (CPF já cadastrado, dados inválidos para a idade): o doador
-    // não foi criado, então o User é desfeito e o erro chega ao cliente como está.
     if (error instanceof ConflictError || error instanceof InvalidEntryError) {
       await this.users.remove(user.id);
       throw error;
@@ -168,7 +162,6 @@ export class RegisterDonorUseCase {
     try {
       existing = await this.eligibility.findDonorIdByUser(user.id);
     } catch {
-      // Sem como saber: deixa o User pendente para a reconciliação (nunca apaga às cegas).
       throw error;
     }
 

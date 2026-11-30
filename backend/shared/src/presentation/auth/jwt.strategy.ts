@@ -23,7 +23,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
   /**
    * O retorno vira `request.user` em qualquer rota protegida por JwtAuthGuard. Um token emitido
-   * antes da última revogação do usuário (conta desativada ou excluída, senha trocada) é recusado.
+   * antes da última revogação do usuário (conta desativada ou excluída, senha trocada), ou no mesmo
+   * segundo dela, é recusado.
    */
   async validate(payload: AccessTokenPayload): Promise<Actor> {
     const revokedAt = await this.revocation?.revokedAtSeconds(payload.sub);

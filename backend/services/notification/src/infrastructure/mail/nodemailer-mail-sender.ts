@@ -43,9 +43,6 @@ export class NodemailerMailSender implements MailSender, OnApplicationBootstrap 
     this.transporter = createTransport({
       host,
       port: config.get<number>('SMTP_PORT', 587),
-      // String de propósito (ver env.validation.ts) - evita a ambiguidade
-      // de "qualquer string não-vazia é truthy", que faria SMTP_SECURE=false
-      // (string) virar `true`.
       secure: config.get<string>('SMTP_SECURE', 'false') === 'true',
       auth: user ? { user: user, pass: password } : undefined,
     });
@@ -97,7 +94,6 @@ export class NodemailerMailSender implements MailSender, OnApplicationBootstrap 
       subject,
       text,
       html,
-      // Idioma do e-mail: ajuda os leitores a não oferecer (ou aplicar) tradução automática.
       headers: { 'Content-Language': 'pt-BR', ...headers },
     });
   }

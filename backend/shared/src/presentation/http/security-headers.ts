@@ -1,7 +1,6 @@
 import helmet from 'helmet';
 
 const helmetApi = helmet();
-// O Swagger UI (/docs) usa scripts e estilos inline, que a CSP padrão do helmet bloquearia.
 const helmetDocs = helmet({ contentSecurityPolicy: false });
 
 /** Cabeçalhos de segurança (helmet) para todos os serviços; relaxa só a CSP em /docs. */

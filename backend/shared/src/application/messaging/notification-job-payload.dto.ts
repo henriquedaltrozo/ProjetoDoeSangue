@@ -181,6 +181,8 @@ export const ERASE_PERSONAL_DATA_JOB = 'erase-personal-data';
 export interface ErasePersonalDataJobPayload {
   userId: string;
   donorId: string | null;
+  /** Índices cegos dos e-mails do titular, para tirá-los da lista de bloqueados. */
+  emailIndexes?: string[];
 }
 
 export type NotificationJobPayload =

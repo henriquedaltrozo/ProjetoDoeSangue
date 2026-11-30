@@ -5,7 +5,7 @@
  * precisa ser pequena - reforçado pelo rate limiting em
  * POST /auth/forgot-password e /auth/reset-password.
  */
-export const RESET_TOKEN_EXPIRES_IN_MS = 15 * 60 * 1000; // 15min
+export const RESET_TOKEN_EXPIRES_IN_MS = 15 * 60 * 1000;
 export const RESET_TOKEN_EXPIRES_IN_MINUTES = RESET_TOKEN_EXPIRES_IN_MS / 60_000;
 
 export interface PasswordResetTokenProps {

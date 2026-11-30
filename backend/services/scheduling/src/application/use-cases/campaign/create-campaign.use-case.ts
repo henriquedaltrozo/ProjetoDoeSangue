@@ -42,11 +42,9 @@ export class CreateCampaignUseCase {
 
   async execute(command: CreateCampaignCommand): Promise<CampaignOutput> {
     const draft = Campaign.draft(command);
-    // Uma campanha que já terminou não apareceria para ninguém (e uma urgente avisaria à toa).
     if (draft.endDate < toBusinessDate(this.clock.now())) {
       throw new InvalidValueError('A data de fim da campanha não pode estar no passado.');
     }
-    // Unidade inexistente viraria erro de chave estrangeira (500); aqui vira 404.
     if (draft.collectionUnitId) {
       await loadCollectionUnitOrFail(this.units, draft.collectionUnitId);
     }

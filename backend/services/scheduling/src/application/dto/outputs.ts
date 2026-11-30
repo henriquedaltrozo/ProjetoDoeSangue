@@ -25,6 +25,9 @@ export interface AppointmentOutput {
   /** Quando o doador (ou um admin) confirmou a presença; nulo enquanto não confirmou. */
   readonly confirmedAt: Date | null;
   readonly checkinAt: Date | null;
+  /** Menor de 18 anos: quando a equipe conferiu o termo do responsável, e o id do admin. */
+  readonly guardianConsentCheckedAt: Date | null;
+  readonly guardianConsentCheckedBy: string | null;
   readonly completedAt: Date | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -91,6 +94,8 @@ export function toAppointmentOutput(entity: Appointment): AppointmentOutput {
     cancellationReason: entity.cancellationReason,
     confirmedAt: entity.confirmedAt,
     checkinAt: entity.checkinAt,
+    guardianConsentCheckedAt: entity.guardianConsentCheckedAt,
+    guardianConsentCheckedBy: entity.guardianConsentCheckedBy,
     completedAt: entity.completedAt,
     createdAt: entity.createdAt,
     updatedAt: entity.updatedAt,

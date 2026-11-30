@@ -7,8 +7,8 @@ export interface ProxyRoute {
 
 /**
  * Tabela de roteamento do gateway. Cada prefixo bate exatamente com o
- * @Controller() do serviço de destino, então não há pathRewrite - o
- * caminho chega ao serviço de destino do jeito que o frontend mandou.
+ * @Controller() do serviço de destino: o caminho chega ao serviço do jeito que o frontend mandou
+ * (o pathRewrite de build-proxies.ts só devolve o prefixo que o Express tira ao montar a rota).
  */
 export const PROXY_ROUTES: ProxyRoute[] = [
   { prefix: '/auth', targetEnvVar: 'AUTH_SERVICE_URL' },

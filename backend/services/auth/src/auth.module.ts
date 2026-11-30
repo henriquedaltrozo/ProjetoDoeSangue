@@ -84,18 +84,12 @@ import { BootstrapOrAdminGuard } from './presentation/http/guards/bootstrap-or-a
     ]),
     SharedAuthModule,
     InternalHttpModule,
-    // Só usado (via @UseGuards(ThrottlerGuard) + @Throttle(...) pontuais) nas rotas
-    // públicas sensíveis (cadastro, login, refresh, esqueci/redefinir senha, novo admin) -
-    // não é um guard global. Ver AuthController.
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 20 }]),
-    // Fila `notifications` - usada por ForgotPasswordUseCase (via NotificationsQueuePublisher)
-    // para enviar o e-mail de redefinição pelo notification-service, em vez de HTTP direto.
     registerBullConnection(),
     registerNotificationsQueue(),
   ],
   controllers: [AuthController],
   providers: [
-    // Portas -> adaptadores
     { provide: USER_REPOSITORY, useClass: UserTypeOrmRepository },
     { provide: UNIT_OF_WORK, useClass: TypeOrmUnitOfWork },
     { provide: ACCOUNT_NOTICE_OUTBOX, useClass: AccountNoticeTypeOrmRepository },
@@ -112,7 +106,6 @@ import { BootstrapOrAdminGuard } from './presentation/http/guards/bootstrap-or-a
     { provide: CLOCK, useClass: SystemClock },
     { provide: ID_GENERATOR, useClass: UuidIdGenerator },
     { provide: LOGGER, useFactory: () => new NestLoggerAdapter('AuthService') },
-    // Aplicação
     ...provideAll([
       SessionIssuer,
       RegisterDonorUseCase,
@@ -139,7 +132,6 @@ import { BootstrapOrAdminGuard } from './presentation/http/guards/bootstrap-or-a
     DonorRegistrationReconciliationJob,
     ExpiredTokensCleanupJob,
     AccountNoticesDispatcherJob,
-    // Apresentação
     BootstrapOrAdminGuard,
     { provide: APP_FILTER, useValue: new BusinessErrorsFilter(AUTH_ERROR_STATUS) },
   ],

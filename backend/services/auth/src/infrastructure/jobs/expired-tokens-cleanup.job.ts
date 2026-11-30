@@ -9,6 +9,8 @@ export const TOKENS_CLEANUP_INTERVAL_MS = 60 * 60_000;
 export class ExpiredTokensCleanupJob implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(ExpiredTokensCleanupJob.name);
   private timer?: NodeJS.Timeout;
+  /** Uma rodada lenta não se sobrepõe à seguinte. */
+  private running = false;
 
   constructor(
     private readonly purge: PurgeExpiredTokensUseCase,
@@ -17,14 +19,20 @@ export class ExpiredTokensCleanupJob implements OnApplicationBootstrap, OnModule
 
   onApplicationBootstrap(): void {
     if (this.config.get<string>('TOKENS_CLEANUP_ENABLED', 'true') === 'false') return;
-    this.timer = setInterval(() => {
-      void this.purge
-        .execute()
-        .catch((err) =>
-          this.logger.warn(`Falha na limpeza de tokens vencidos: ${(err as Error).message}`),
-        );
-    }, TOKENS_CLEANUP_INTERVAL_MS);
+    this.timer = setInterval(() => void this.tick(), TOKENS_CLEANUP_INTERVAL_MS);
     this.timer.unref();
+  }
+
+  async tick(): Promise<void> {
+    if (this.running) return;
+    this.running = true;
+    try {
+      await this.purge.execute();
+    } catch (err) {
+      this.logger.warn(`Falha na limpeza de tokens vencidos: ${(err as Error).message}`);
+    } finally {
+      this.running = false;
+    }
   }
 
   onModuleDestroy(): void {

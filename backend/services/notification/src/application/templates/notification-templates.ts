@@ -92,16 +92,23 @@ export function greet(name: string): string {
   return first ? `Olá, ${first}!` : 'Olá!';
 }
 
+/** Modelo do termo do responsável, servido pelo front (frontend/public/documentos). */
+export const GUARDIAN_TERM_PATH = '/documentos/termo-consentimento-menor.pdf';
+
 /** Texto de cada aviso da avaliação de elegibilidade, repetido nos e-mails do agendamento. */
-const NOTICE_TEXT: Record<AssessmentNotice, string> = {
-  [AssessmentNotice.BRING_GUARDIAN_CONSENT]:
-    'Importante: leve o termo de consentimento assinado pelo seu responsável legal. Sem ele, ' +
-    'menores de 18 anos não podem doar.',
+const NOTICE_TEXT: Record<AssessmentNotice, (ctx: TemplateContext) => string> = {
+  [AssessmentNotice.BRING_GUARDIAN_CONSENT]: (ctx) =>
+    'Importante: leve o termo de consentimento assinado pelo seu responsável legal e a cópia do ' +
+    'documento com foto dele. Sem eles, menores de 18 anos não podem doar. Modelo do termo para imprimir: ' +
+    `${ctx.frontendUrl}${GUARDIAN_TERM_PATH}`,
 };
 
 /** Parágrafos com os avisos do agendamento (vazio quando não há aviso). */
-export function noticeParagraphs(notices: AssessmentNotice[] | undefined): string[] {
-  return (notices ?? []).map((notice) => NOTICE_TEXT[notice]).filter(Boolean);
+export function noticeParagraphs(
+  notices: AssessmentNotice[] | undefined,
+  ctx: TemplateContext,
+): string[] {
+  return (notices ?? []).flatMap((notice) => NOTICE_TEXT[notice]?.(ctx) ?? []);
 }
 
 const FOOTER_ACCOUNT = 'Você recebeu este e-mail porque tem cadastro no DoeSangue.';
@@ -148,7 +155,7 @@ export function composeReminder24H(
     greeting: greet(payload.donorName),
     paragraphs: [
       `Sua doação está agendada para ${when}, na unidade ${payload.collectionUnitName}.`,
-      ...noticeParagraphs(payload.notices),
+      ...noticeParagraphs(payload.notices, ctx),
       ...(pending
         ? [
             'Ainda não confirmou sua presença? Confirme pelo botão abaixo. O link vale até o horário do agendamento.',
@@ -165,13 +172,14 @@ export function composeReminder24H(
 
 export function composeAttendanceConfirmation(
   payload: AttendanceConfirmationJobPayload,
+  ctx: TemplateContext,
 ): NotificationMessage {
   const when = formatDayAndTime(payload.dateTime);
   return message('Confirme sua presença na doação de sangue', {
     greeting: greet(payload.donorName),
     paragraphs: [
       `Sua doação está agendada para ${when}, na unidade ${payload.collectionUnitName}.`,
-      ...noticeParagraphs(payload.notices),
+      ...noticeParagraphs(payload.notices, ctx),
       'Confirme sua presença pelo botão abaixo. O link vale até o horário do agendamento.',
     ],
     action: { label: 'Confirmar presença', url: payload.confirmationUrl },
@@ -189,7 +197,7 @@ export function composeAppointmentBooked(
     greeting: greet(payload.donorName),
     paragraphs: [
       `Sua doação de sangue foi agendada para ${when}, na unidade ${payload.collectionUnitName}.`,
-      ...noticeParagraphs(payload.notices),
+      ...noticeParagraphs(payload.notices, ctx),
       'Perto da data, você vai receber um pedido de confirmação de presença e um lembrete.',
     ],
     action: { label: 'Ver meus agendamentos', url: `${ctx.frontendUrl}/appointments` },
@@ -369,7 +377,6 @@ export function composeResetPassword(payload: ResetPasswordJobPayload): Notifica
     footer: FOOTER_SECURITY,
   };
   const built = message('Redefinição de senha', content);
-  // O token dá acesso à troca de senha: vai só no e-mail, nunca no log de envios.
   return { ...built, loggedMessage: redactTokens(built.message) };
 }
 

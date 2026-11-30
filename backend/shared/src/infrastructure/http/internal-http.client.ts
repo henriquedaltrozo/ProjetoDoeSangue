@@ -39,7 +39,6 @@ export class InternalHttpClient {
 
   async send<T>(request: InternalRequest): Promise<T> {
     const { method, url, data, params } = request;
-    // Fora do try: falta de credencial é erro de programação, não falha do serviço remoto.
     const headers = this.headersFor(request.as);
     try {
       const response = await firstValueFrom(

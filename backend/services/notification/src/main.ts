@@ -13,7 +13,6 @@ bootstrapService({
     'Worker BullMQ de e-mails; expõe o acompanhamento dos envios (admin) e o webhook do provedor',
   portEnvVar: 'NOTIFICATION_SERVICE_PORT',
   defaultPort: 3004,
-  // Atrás do gateway: o IP real do cliente vem no X-Forwarded-For (limite de requisições por IP).
   trustProxy: 1,
   startMessage: (port) =>
     `notification-service rodando na porta ${port} (worker BullMQ consumindo a fila "notifications"; saúde em /health)`,

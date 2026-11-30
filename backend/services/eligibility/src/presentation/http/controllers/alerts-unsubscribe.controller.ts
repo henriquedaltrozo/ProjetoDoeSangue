@@ -15,7 +15,6 @@ import { UnsubscribeAlertsUseCase } from '../../../application/use-cases/unsubsc
 export class AlertsUnsubscribeController {
   constructor(private readonly unsubscribe: UnsubscribeAlertsUseCase) {}
 
-  // Pública: limitada a 20 requisições / 15 min por IP (o token já protege; isto evita abuso).
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 20, ttl: 15 * 60_000 } })
   @Post('unsubscribe')

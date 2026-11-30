@@ -6,6 +6,7 @@ import { APPOINTMENT_REPOSITORY, AppointmentRepository } from '../../ports';
 export interface ListAppointmentsCommand {
   status?: AppointmentStatus;
   collectionUnitId?: string;
+  donorId?: string;
   /** Dia (AAAA-MM-DD) no horário de Brasília. */
   date?: string;
 }
@@ -25,6 +26,7 @@ export class ListAppointmentsUseCase {
       await this.appointments.list({
         status: filter.status,
         collectionUnitId: filter.collectionUnitId,
+        donorId: filter.donorId,
         period: filter.date ? dayInterval(filter.date) : undefined,
       })
     ).map(toAppointmentOutput);

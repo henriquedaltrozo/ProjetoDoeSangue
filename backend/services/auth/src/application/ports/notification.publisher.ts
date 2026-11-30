@@ -18,7 +18,7 @@ export interface NotificationPublisher {
   enqueueAccountNotice(payload: AccountNoticePayload, jobId: string): Promise<void>;
   /**
    * [LGPD] Pede ao notification-service que apague destinatário e texto dos e-mails já enviados ao
-   * titular. Idempotente (um job por usuário).
+   * titular e tire os endereços dele (`emails`) da lista de bloqueados. Idempotente (um job por usuário).
    */
-  enqueueErasePersonalData(userId: string, donorId: string | null): Promise<void>;
+  enqueueErasePersonalData(userId: string, donorId: string | null, emails: string[]): Promise<void>;
 }

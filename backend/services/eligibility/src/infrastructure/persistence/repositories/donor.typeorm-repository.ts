@@ -6,7 +6,12 @@ import type { DonorPage, DonorRepository } from '../../../application/ports/dono
 import type { Donor, NewDonor } from '../../../domain/entities/donor';
 import { DonorMapper } from '../mappers/donor.mapper';
 import { DonorOrmEntity } from '../orm-entities/donor.orm-entity';
-import { cpfIndex, isUniqueViolation, nameWordIndexes } from '@shared/infrastructure/persistence';
+import {
+  bloodTypeIndex,
+  cpfIndex,
+  isUniqueViolation,
+  nameWordIndexes,
+} from '@shared/infrastructure/persistence';
 import { ConflictError } from '../../../application/errors';
 
 @Injectable()
@@ -37,7 +42,7 @@ export class DonorTypeOrmRepository implements DonorRepository {
       emailVerified: true,
     };
     if (bloodType) {
-      where.bloodType = bloodType;
+      where.bloodTypeIndex = bloodTypeIndex(bloodType);
     }
     const donors = await this.repo.find({ where });
     return donors.map(DonorMapper.toDomain);
@@ -83,11 +88,11 @@ export class DonorTypeOrmRepository implements DonorRepository {
           ...draft,
           cpfIndex: cpfIndex(draft.cpf),
           nameIndexes: nameWordIndexes(draft.completeName),
+          bloodTypeIndex: draft.bloodType ? bloodTypeIndex(draft.bloodType) : null,
         }),
       );
       return DonorMapper.toDomain(saved);
     } catch (err) {
-      // Dois cadastros simultâneos com o mesmo CPF ou usuário: o índice único decide quem fica.
       if (isUniqueViolation(err)) {
         throw new ConflictError('Já existe um doador cadastrado com este CPF ou usuário.');
       }
@@ -117,7 +122,6 @@ export class DonorTypeOrmRepository implements DonorRepository {
         const saved = await manager.save(DonorMapper.toOrm(donor));
         return DonorMapper.toDomain(saved);
       } catch (err) {
-        // O doador trocou o CPF por um que já é de outro doador: o índice único recusa.
         if (isUniqueViolation(err)) {
           throw new ConflictError('Já existe um doador cadastrado com este CPF.');
         }

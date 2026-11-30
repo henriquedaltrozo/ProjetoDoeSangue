@@ -41,10 +41,12 @@ import {
   type DonorSearchResponse,
   type DataExportResponse,
   type DonorResponse,
+  type DonorSummaryResponse,
   type UnfitnessResponse,
   toAuditResponse,
   toDataExportResponse,
   toDonorResponse,
+  toDonorSummaryResponse,
   toUnfitnessResponse,
 } from '../presenters';
 
@@ -85,28 +87,35 @@ export class DonorsController {
   @Roles(Role.ADMIN)
   @ApiBearerAuth()
   @Get()
-  @ApiOperation({ summary: '[admin] Lista/busca doadores por nome ou CPF, ou pelos ids' })
+  @ApiOperation({
+    summary:
+      '[admin] Lista/busca doadores por nome ou CPF, ou pelos ids. Devolve só o resumo (nome, CPF, ' +
+      'tipo sanguíneo); o cadastro completo sai em GET /donors/:id',
+  })
   async list(
     @Query() query: ListDonorsQueryDto,
     @CurrentUser() user: Actor,
-  ): Promise<DonorResponse[]> {
-    return (await this.findDonors.execute(query.search, user, query.ids)).map(toDonorResponse);
+  ): Promise<DonorSummaryResponse[]> {
+    return (await this.findDonors.execute(query.search, user, query.ids)).map(
+      toDonorSummaryResponse,
+    );
   }
 
-  // Antes de ':id', senão "search" seria lido como o id de um doador.
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   @ApiBearerAuth()
   @Get('search')
   @ApiOperation({
-    summary: '[admin] Busca paginada de doadores por nome ou CPF, ordenada por nome',
+    summary:
+      '[admin] Busca paginada de doadores por palavras inteiras do nome ou pelo CPF completo, dos ' +
+      'cadastros mais recentes para os mais antigos. Devolve só o resumo de cada doador',
   })
   async search(
     @Query() query: SearchDonorsQueryDto,
     @CurrentUser() user: Actor,
   ): Promise<DonorSearchResponse> {
     const result = await this.findDonors.searchPage(query.search, query.page, user);
-    return { ...result, items: result.items.map(toDonorResponse) };
+    return { ...result, items: result.items.map(toDonorSummaryResponse) };
   }
 
   @UseGuards(JwtAuthGuard)

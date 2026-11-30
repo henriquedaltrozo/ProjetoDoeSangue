@@ -22,11 +22,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// ---------------------------------------------------------------------------------------------
-// Configuração
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const env = { ...readDotEnv(resolve(ROOT, '.env')), ...process.env };
+const CONSENT_TERM_VERSION = /CONSENT_TERM_VERSION\s*=\s*'([^']+)'/.exec(
+  readFileSync(resolve(ROOT, 'backend/shared/src/domain/consent/consent-term.ts'), 'utf8'),
+)[1];
 
 const GATEWAY = env.GATEWAY_URL ?? 'http://localhost:3000';
 const ELIGIBILITY = env.ELIGIBILITY_URL ?? 'http://127.0.0.1:3002';
@@ -38,8 +39,6 @@ export const TEST_PASSWORD = 'Teste@12345';
 const ADMIN_EMAIL = 'admin@doesangue.test';
 const DOMAIN = 'doesangue.test';
 
-// ---------------------------------------------------------------------------------------------
-// Datas (no horário de Brasília, como o backend)
 
 const businessDate = (d = new Date()) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d);
@@ -77,8 +76,6 @@ function nextSlotToday() {
 /** Instante (ISO) de um dia e hora em Brasília. */
 const at = (date, time) => new Date(`${date}T${time}:00-03:00`).toISOString();
 
-// ---------------------------------------------------------------------------------------------
-// Cenários
 
 /**
  * Cada cenário vira uma conta `cenario-<id>@doesangue.test`. `setup` roda depois do cadastro, com o
@@ -121,7 +118,6 @@ const SCENARIOS = [
     weightKg: 85,
     bloodType: 'A-',
     lastDonationDate: addDays(TODAY, -300),
-    // 4 doações em 12 meses (homem), a última há 90 dias: o intervalo já passou, o limite não.
     pastDonations: [-230, -160, -90],
   },
   {
@@ -132,7 +128,6 @@ const SCENARIOS = [
     weightKg: 64,
     bloodType: 'AB+',
     lastDonationDate: addDays(TODAY, -300),
-    // 3 doações em 12 meses (mulher), a última há 100 dias.
     pastDonations: [-200, -100],
   },
   { id: 'peso-baixo', name: 'Gabriela Peso Teste', sex: 'F', age: 25, weightKg: 45, bloodType: 'O+' },
@@ -264,10 +259,8 @@ const SCENARIOS = [
     weightKg: 63,
     bloodType: 'A+',
     setup: async ({ donorId, token, admin, units }) => {
-      // Cada passo confere o que já existe: uma execução interrompida no meio continua de onde parou.
       let mine = await api('GET', `${GATEWAY}/appointments/me`, { token });
       const findOpen = () => mine.find((a) => ['ELIGIBILITY_CONFIRMED', 'CONFIRMED'].includes(a.status));
-      // 1) agendado e cancelado pelo doador, com motivo
       if (!mine.some((a) => a.status === 'CANCELED') && !findOpen()) {
         const canceled = await createAppointment(token, donorId, units.centro, at(addDays(TODAY, 2), '09:00'));
         await api('POST', `${GATEWAY}/appointments/${canceled.id}/cancel`, {
@@ -276,8 +269,6 @@ const SCENARIOS = [
         });
         mine = await api('GET', `${GATEWAY}/appointments/me`, { token });
       }
-      // 2) agendado para hoje, com check-in e concluído pelo admin (vira a última doação: hoje). O
-      //    check-in só é aceito no dia do agendamento, então ele é marcado para o próximo horário de hoje.
       if (!mine.some((a) => a.status === 'COMPLETED')) {
         const slot = nextSlotToday();
         if (!slot) {
@@ -286,7 +277,6 @@ const SCENARIOS = [
         }
         let done = findOpen();
         if (done && businessDate(new Date(done.dateTime)) !== TODAY) {
-          // Agendamento em aberto de outro dia (execução anterior): cancela para marcar o de hoje.
           await api('POST', `${GATEWAY}/appointments/${done.id}/cancel`, {
             token,
             body: { cancellationReason: 'Reagendado para hoje (teste)' },
@@ -359,13 +349,9 @@ const CAMPAIGNS = [
   },
 ];
 
-// ---------------------------------------------------------------------------------------------
-// Execução
 
 async function main() {
   console.log(`Gateway: ${GATEWAY} | Eligibility (interno): ${ELIGIBILITY} | Hoje (Brasília): ${TODAY}\n`);
-  // O acesso do admin dura 15 min, e o script pode esperar o limite de cadastros nesse meio-tempo:
-  // o token é renovado (novo login) quando tem mais de 10 min.
   let adminCache = { token: await adminToken(), at: Date.now() };
   const admin = async () => {
     if (Date.now() - adminCache.at > 10 * 60_000) {
@@ -376,7 +362,6 @@ async function main() {
   const units = await ensureUnits(await admin());
   await ensureCampaigns(await admin());
 
-  // SEED_ONLY=apto,agendado roda só esses cenários (útil para completar uma execução interrompida).
   const only = env.SEED_ONLY ? new Set(env.SEED_ONLY.split(',').map((id) => id.trim())) : null;
   const results = [];
   for (const [index, scenario] of SCENARIOS.entries()) {
@@ -470,8 +455,6 @@ async function ensureCampaigns(admin) {
  * para não gastar o limite de tentativas de login com contas que ainda não existem.
  */
 async function ensureDonor(scenario, index, email) {
-  // Completando cenários de uma execução anterior (SEED_ONLY), as contas já devem existir: entra
-  // direto, sem gastar o limite de cadastros.
   if (env.SEED_ONLY) {
     const existing = await tryLogin(email, TEST_PASSWORD);
     if (existing) return { token: existing.accessToken, donorId: existing.user.donorId, created: false };
@@ -485,6 +468,7 @@ async function ensureDonor(scenario, index, email) {
     sex: scenario.sex,
     weightKg: scenario.weightKg,
     healthDataConsent: true,
+    consentTermVersion: CONSENT_TERM_VERSION,
     ...(scenario.phone && { phone: scenario.phone }),
     ...(scenario.bloodType && { bloodType: scenario.bloodType }),
     ...(scenario.lastDonationDate && { lastDonationDate: scenario.lastDonationDate }),
@@ -539,8 +523,6 @@ function testCpf(index) {
   return digits.join('');
 }
 
-// ---------------------------------------------------------------------------------------------
-// HTTP
 
 /**
  * Chamada à API. Erros viram exceções com a mensagem do servidor. Quando o limite de tentativas é

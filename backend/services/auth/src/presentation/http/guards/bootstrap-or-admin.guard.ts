@@ -59,7 +59,6 @@ export class BootstrapOrAdminGuard extends AuthGuard('jwt') {
     }
     const header = context.switchToHttp().getRequest().headers['x-setup-token'];
     const received = Array.isArray(header) ? header[0] : header;
-    // Compara hashes de tamanho fixo em tempo constante.
     const hash = (v: string) => createHash('sha256').update(v).digest();
     if (!received || !timingSafeEqual(hash(received), hash(expected))) {
       throw new ForbiddenException('Token de instalação inválido.');

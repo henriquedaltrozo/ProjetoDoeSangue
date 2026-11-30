@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsUUID } from 'class-validator';
-import { IsCalendarDate } from '@shared/presentation/http';
+import { IsEnum, IsUUID } from 'class-validator';
+import { IsCalendarDate, IsOmittable } from '@shared/presentation/http';
 import { AssessEligibilityInput } from '@shared/application/dto';
 import { AssessmentSource } from '@shared/domain/enums';
 
@@ -17,14 +17,14 @@ export class AssessEligibilityDto implements AssessEligibilityInput {
   @IsEnum(AssessmentSource)
   origin: AssessmentSource;
 
-  @IsOptional()
+  @IsOmittable()
   @IsUUID()
   appointmentId?: string;
 
   @ApiPropertyOptional({
     description: 'Dia da doação pretendida (AAAA-MM-DD): as regras de idade são conferidas nele',
   })
-  @IsOptional()
+  @IsOmittable()
   @IsCalendarDate()
   donationDate?: string;
 }

@@ -23,7 +23,6 @@ export class HealthModule {
         RedisHealthIndicator,
         { provide: REDIS_HEALTH_CHECK, useExisting: RedisHealthIndicator },
         { provide: HEALTH_OPTIONS, useValue: options },
-        // Só resolve o indicador do TypeORM (que exige `typeorm` instalado) quando há banco.
         ...(options.database
           ? [{ provide: DATABASE_HEALTH_CHECK, useExisting: TypeOrmHealthIndicator }]
           : []),

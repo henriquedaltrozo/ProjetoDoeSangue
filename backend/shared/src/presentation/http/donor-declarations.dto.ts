@@ -1,13 +1,6 @@
+import { IsOmittable } from './is-omittable.decorator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  Equals,
-  IsBoolean,
-  IsEnum,
-  IsOptional,
-  IsString,
-  Length,
-  MaxLength,
-} from 'class-validator';
+import { Equals, IsBoolean, IsEnum, IsString, Length, MaxLength } from 'class-validator';
 import { BloodType } from '../../domain/enums';
 import { IsCalendarDate } from './is-calendar-date.decorator';
 
@@ -17,7 +10,7 @@ import { IsCalendarDate } from './is-calendar-date.decorator';
  */
 export class DonorDeclarationsDto {
   @ApiPropertyOptional({ description: 'Menores de 18 anos: nome do responsável legal' })
-  @IsOptional()
+  @IsOmittable()
   @IsString()
   @Length(3, 150)
   guardianName?: string;
@@ -26,17 +19,17 @@ export class DonorDeclarationsDto {
     description:
       'Menores de 18 anos: apresentará o termo de consentimento assinado pelo responsável',
   })
-  @IsOptional()
+  @IsOmittable()
   @IsBoolean()
   guardianConsent?: boolean;
 
   @ApiPropertyOptional({ description: '60 anos ou mais: já doou sangue antes dos 60 anos' })
-  @IsOptional()
+  @IsOmittable()
   @IsBoolean()
   donatedBefore60?: boolean;
 
   @ApiPropertyOptional({ description: '70 anos ou mais: é doador voluntário regular' })
-  @IsOptional()
+  @IsOmittable()
   @IsBoolean()
   regularDonor?: boolean;
 }
@@ -56,23 +49,22 @@ export class DonorRegistrationDeclarationsDto extends DonorDeclarationsDto {
   })
   healthDataConsent: boolean;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     example: '2026-11-18',
     description:
-      '[LGPD] Versão do termo de consentimento exibida ao doador. Se omitida, vale a vigente; se for outra, o cadastro é recusado.',
+      '[LGPD] Versão do termo de consentimento exibida ao doador. Obrigatória: o cadastro só é aceito com a versão vigente, para que o registro prove qual termo foi aceito.',
   })
-  @IsOptional()
-  @IsString()
+  @IsString({ message: 'Informe a versão do termo de consentimento que você leu.' })
   @MaxLength(20)
-  consentTermVersion?: string;
+  consentTermVersion: string;
 
   @ApiPropertyOptional({ enum: BloodType, description: 'Tipo sanguíneo, se o doador souber' })
-  @IsOptional()
+  @IsOmittable()
   @IsEnum(BloodType)
   bloodType?: BloodType;
 
   @ApiPropertyOptional({ example: '2026-05-10', description: 'Data da última doação, se houver' })
-  @IsOptional()
+  @IsOmittable()
   @IsCalendarDate()
   lastDonationDate?: string;
 }

@@ -47,7 +47,6 @@ export class CreateDonorDto extends DonorRegistrationDeclarationsDto implements 
   phone?: string;
 
   @IsNumber()
-  // Mesma faixa do domínio (MIN/MAX_PLAUSIBLE_WEIGHT_KG), que também a confere.
   @Min(1, { message: 'Informe um peso válido.' })
   @Max(300, { message: 'Informe um peso válido.' })
   weightKg: number;

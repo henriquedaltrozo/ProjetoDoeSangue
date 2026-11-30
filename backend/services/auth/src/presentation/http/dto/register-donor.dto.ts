@@ -13,7 +13,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import { IsCalendarDate } from '@shared/presentation/http';
+import { IsCalendarDate, IsCpf } from '@shared/presentation/http';
 import { DonorRegistrationDeclarationsDto } from '@shared/presentation/http';
 
 export class RegisterDonorDto extends DonorRegistrationDeclarationsDto {
@@ -32,9 +32,11 @@ export class RegisterDonorDto extends DonorRegistrationDeclarationsDto {
   @Length(3, 150)
   name: string;
 
-  @ApiProperty({ description: 'Somente dígitos, 11 caracteres' })
+  @ApiProperty({
+    description: 'Somente dígitos, 11 caracteres, com os dígitos verificadores corretos',
+  })
   @IsString()
-  @Matches(/^\d{11}$/, { message: 'O CPF deve ter exatamente 11 dígitos numéricos, sem máscara.' })
+  @IsCpf()
   cpf: string;
 
   @ApiProperty({ example: '1995-04-12' })

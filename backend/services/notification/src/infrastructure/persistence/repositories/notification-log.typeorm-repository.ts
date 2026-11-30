@@ -28,8 +28,6 @@ export class NotificationLogTypeOrmRepository implements NotificationLogReposito
     const query = this.repo
       .createQueryBuilder()
       .update(NotificationLogOrmEntity)
-      // O motivo da falha também sai: erro de SMTP costuma trazer o endereço do destinatário. As
-      // colunas são cifradas, então o marcador entra já cifrado (expressão SQL, sem o transformador).
       .set({
         recipient: () => ':sealedMarker',
         recipientIndex: () => 'NULL',
@@ -42,6 +40,14 @@ export class NotificationLogTypeOrmRepository implements NotificationLogReposito
       query.orWhere('"donorId" = :donorId', { donorId });
     }
     return (await query.execute()).affected ?? 0;
+  }
+
+  async recipientIndexesOf(userId: string, donorId: string | null): Promise<string[]> {
+    const rows = await this.repo.find({
+      where: [{ userId }, ...(donorId ? [{ donorId }] : [])],
+      select: { id: true, recipientIndex: true },
+    });
+    return [...new Set(rows.flatMap((r) => r.recipientIndex ?? []))];
   }
 
   async isErased(donorId: string | null, userId: string | null): Promise<boolean> {

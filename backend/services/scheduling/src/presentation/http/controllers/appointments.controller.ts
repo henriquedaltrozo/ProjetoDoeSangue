@@ -23,12 +23,15 @@ import { ListAppointmentsUseCase } from '../../../application/use-cases/appointm
 import { MarkNoShowUseCase } from '../../../application/use-cases/appointment/mark-no-show.use-case';
 import { PerformCheckinUseCase } from '../../../application/use-cases/appointment/perform-checkin.use-case';
 import { CancelAppointmentDto } from '../dto/cancel-appointment.dto';
+import { CheckinDto } from '../dto/checkin.dto';
 import { CheckAvailabilityQueryDto } from '../dto/check-availability-query.dto';
 import { CreateAppointmentDto } from '../dto/create-appointment.dto';
 import { ListAppointmentsQueryDto } from '../dto/list-appointments-query.dto';
 import {
+  type AdminAppointmentResponse,
   type AppointmentCreatedResponse,
   type AppointmentResponse,
+  toAdminAppointmentResponse,
   toAppointmentCreatedResponse,
   toAppointmentResponse,
 } from '../presenters/appointment.presenter';
@@ -72,9 +75,9 @@ export class AppointmentsController {
       '[admin] Lista agendamentos com filtros opcionais (status, unidade, data) - usado pelo ' +
       'painel admin para localizar agendamentos e fazer check-in/conclusão',
   })
-  async list(@Query() query: ListAppointmentsQueryDto): Promise<AppointmentResponse[]> {
+  async list(@Query() query: ListAppointmentsQueryDto): Promise<AdminAppointmentResponse[]> {
     const appointments = await this.listAppointments.execute(query);
-    return appointments.map(toAppointmentResponse);
+    return appointments.map(toAdminAppointmentResponse);
   }
 
   @Post()
@@ -127,9 +130,19 @@ export class AppointmentsController {
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
   @Post(':id/checkin')
-  @ApiOperation({ summary: '[admin] Registra o check-in do doador na unidade' })
-  async checkin(@Param('id', ParseUUIDPipe) id: string): Promise<AppointmentResponse> {
-    return toAppointmentResponse(await this.performCheckin.execute(id));
+  @ApiOperation({
+    summary:
+      '[admin] Registra o check-in do doador na unidade; para menor de 18 anos, exige a ' +
+      'conferência do termo assinado pelo responsável',
+  })
+  async checkin(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CheckinDto,
+    @CurrentUser() user: Actor,
+  ): Promise<AdminAppointmentResponse> {
+    return toAdminAppointmentResponse(
+      await this.performCheckin.execute(id, user, dto.guardianConsentChecked === true),
+    );
   }
 
   @UseGuards(RolesGuard)

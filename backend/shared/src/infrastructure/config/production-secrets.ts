@@ -8,10 +8,18 @@
  * ambiente real.
  */
 const PLACEHOLDER = /troque|change.?me|exemplo|example/i;
-const MIN_SECRET_LENGTH = 32;
 
-/** Os segredos que, se presentes, são verificados (cada serviço usa só alguns). */
-const SECRETS = ['JWT_SECRET', 'INTERNAL_API_KEY'] as const;
+/**
+ * Os segredos que, se preenchidos, são verificados (cada serviço usa só alguns), com o tamanho
+ * mínimo de cada um. O token de instalação e o do webhook são digitados ou colados por pessoas, então
+ * o mínimo é menor; vazios não são checados (desligam o recurso: bootstrap fechado, webhook em 404).
+ */
+const SECRETS = [
+  ['JWT_SECRET', 32],
+  ['INTERNAL_API_KEY', 32],
+  ['ADMIN_SETUP_TOKEN', 16],
+  ['MAIL_WEBHOOK_SECRET', 16],
+] as const;
 
 /** Chave de 32 bytes em hex (64 caracteres) ou base64, como `getKey` em encrypted-column.transformer. */
 const isProperEncryptionKey = (key: string) =>
@@ -21,12 +29,12 @@ const isProperEncryptionKey = (key: string) =>
 /** Lista os problemas (só nomes de variáveis, nunca os valores). Vazia = tudo certo. */
 export function findInsecureSecrets(env: Record<string, unknown>): string[] {
   const problems: string[] = [];
-  for (const name of SECRETS) {
+  for (const [name, minLength] of SECRETS) {
     const value = env[name];
-    if (typeof value !== 'string') continue;
+    if (typeof value !== 'string' || value === '') continue;
     if (PLACEHOLDER.test(value)) problems.push(`${name} ainda é o valor de exemplo`);
-    else if (value.length < MIN_SECRET_LENGTH) {
-      problems.push(`${name} tem menos de ${MIN_SECRET_LENGTH} caracteres`);
+    else if (value.length < minLength) {
+      problems.push(`${name} tem menos de ${minLength} caracteres`);
     }
   }
   const key = env.DATA_ENCRYPTION_KEY;

@@ -28,8 +28,9 @@ export interface ForgotPasswordOutput {
  * sempre enfileirado (best-effort - ver catch abaixo).
  *
  * Sem SMTP (e-mail só simulado), o link precisa chegar a quem testa por outro caminho:
- * - fora de produção, o token volta na própria resposta da API (a tela mostra o link);
- * - em produção, NUNCA na resposta - senão qualquer pessoa que soubesse um e-mail trocaria a
+ * - com EXPOSE_RESET_TOKEN=true e fora de produção, o token volta na própria resposta da API (a
+ *   tela mostra o link) - opção explícita, só para testes e demonstrações;
+ * - nos demais casos, NUNCA na resposta - senão qualquer pessoa que soubesse um e-mail trocaria a
  *   senha da conta. O link vai só para o log do auth-service, que apenas quem opera o servidor vê.
  */
 export class ForgotPasswordUseCase {
@@ -62,7 +63,6 @@ export class ForgotPasswordUseCase {
       return { message };
     }
 
-    // Só o link mais recente vale: os pedidos anteriores ainda não usados deixam de valer.
     await this.resetTokens.invalidateUserPending(user.id, this.clock.now());
     const resetToken = this.tokens.generateResetToken();
     const resetUrl = `${this.settings.frontendUrl}/password-reset?token=${resetToken}`;
@@ -83,9 +83,6 @@ export class ForgotPasswordUseCase {
         expiresInMinutes: RESET_TOKEN_EXPIRES_IN_MINUTES,
       });
     } catch (err) {
-      // Best-effort: indisponibilidade do Redis não pode impedir a geração
-      // do token (que continua funcionando via resposta da API abaixo,
-      // quando SMTP não está configurado).
       this.logger.error(
         `Falha ao enfileirar e-mail de redefinição de senha: ${(err as Error).message}`,
       );
@@ -94,12 +91,12 @@ export class ForgotPasswordUseCase {
     if (this.settings.smtpConfigured) {
       return { message };
     }
-    if (this.settings.production) {
-      this.logger.warn(
-        `SMTP não configurado: link de redefinição de senha da conta ${user.id}: ${resetUrl}`,
-      );
-      return { message };
+    if (this.settings.exposeResetToken && !this.settings.production) {
+      return { message, resetToken };
     }
-    return { message, resetToken };
+    this.logger.warn(
+      `SMTP não configurado: link de redefinição de senha da conta ${user.id}: ${resetUrl}`,
+    );
+    return { message };
   }
 }

@@ -38,7 +38,6 @@ export class ResetPasswordUseCase {
   async execute(input: ResetPasswordInput): Promise<void> {
     const now = this.clock.now();
     const tokenHash = this.tokens.hash(input.token);
-    // O hash da senha (bcrypt, lento) é calculado antes de abrir a transação.
     const passwordHash = await this.hasher.hash(input.newPassword);
 
     const user = await this.unitOfWork.run(async (tx) => {
@@ -47,17 +46,14 @@ export class ResetPasswordUseCase {
         throw new NotAuthenticatedError(MESSAGE);
       }
       const user = await tx.users.findById(stored.userId);
-      if (!user) {
+      if (!user?.active) {
         throw new NotAuthenticatedError(MESSAGE);
       }
 
       user.changePassword(passwordHash);
       await tx.users.save(user);
 
-      // Por segurança, uma troca de senha encerra todas as sessões (refresh tokens) - evita que
-      // quem trocou a senha por suspeita de conta comprometida deixe uma sessão antiga válida.
       await tx.refreshTokens.deleteUserTokens(user.id);
-      // Aviso de segurança gravado junto (outbox): a fila fora do ar não faz o aviso se perder.
       await tx.accountNotices.add({
         type: NotificationJobType.PASSWORD_CHANGED,
         userId: user.id,
@@ -67,7 +63,6 @@ export class ResetPasswordUseCase {
       });
       return user;
     });
-    // E também os tokens de acesso já emitidos (quem trocou a senha pode estar fugindo de um invasor).
     await this.revocation.revokeUser(user.id, now);
   }
 }

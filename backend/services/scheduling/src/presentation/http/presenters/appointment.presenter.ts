@@ -16,6 +16,8 @@ export interface AppointmentResponse {
   cancellationReason: string | null;
   confirmedAt: Date | null;
   checkinAt: Date | null;
+  /** Menor de 18 anos: quando a equipe conferiu o termo do responsável. */
+  guardianConsentCheckedAt: Date | null;
   completedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -34,9 +36,24 @@ export function toAppointmentResponse(appointment: AppointmentOutput): Appointme
     cancellationReason: appointment.cancellationReason,
     confirmedAt: appointment.confirmedAt,
     checkinAt: appointment.checkinAt,
+    guardianConsentCheckedAt: appointment.guardianConsentCheckedAt,
     completedAt: appointment.completedAt,
     createdAt: appointment.createdAt,
     updatedAt: appointment.updatedAt,
+  };
+}
+
+/** Resposta das rotas do admin: inclui quem da equipe conferiu o termo (o doador não vê). */
+export interface AdminAppointmentResponse extends AppointmentResponse {
+  guardianConsentCheckedBy: string | null;
+}
+
+export function toAdminAppointmentResponse(
+  appointment: AppointmentOutput,
+): AdminAppointmentResponse {
+  return {
+    ...toAppointmentResponse(appointment),
+    guardianConsentCheckedBy: appointment.guardianConsentCheckedBy,
   };
 }
 

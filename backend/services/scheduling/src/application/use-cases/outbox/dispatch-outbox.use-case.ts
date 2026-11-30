@@ -128,14 +128,17 @@ export class DispatchOutboxUseCase {
     }
   }
 
-  /** Idempotente: repetir o evento só reaplica a mesma data e reenfileira o mesmo jobId. */
+  /**
+   * Idempotente: repetir o evento só reaplica a mesma data e reenfileira o mesmo jobId. Se o titular
+   * excluiu a conta depois de doar, a doação conta, mas não há avaliação nem aviso.
+   */
   private async onCompleteDonation({
     appointmentId,
     donorId,
     donationDate,
   }: DonationCompletedPayload): Promise<void> {
     const donor = await this.eligibility.completeDonation(donorId, donationDate);
-    // Com o agendamento, o eligibility devolve a mesma avaliação se o evento se repetir.
+    if (donor.active === false) return;
     const assessment = await this.eligibility.assessInternal({
       donorId,
       origin: AssessmentSource.POST_DONATION,
@@ -196,6 +199,7 @@ export class DispatchOutboxUseCase {
     const donor = await this.eligibility.findDonorContact(payload.donorId);
     if (!donor?.active) return;
     const unit = await this.units.findById(payload.collectionUnitId);
+    const appointment = await this.appointments.findById(payload.appointmentId);
     await this.publisher.enqueueAppointmentCanceled({
       type: NotificationJobType.APPOINTMENT_CANCELED,
       appointmentId: payload.appointmentId,
@@ -204,7 +208,7 @@ export class DispatchOutboxUseCase {
       recipientEmail: donor.email,
       dateTime: payload.dateTime,
       collectionUnitName: unit?.name ?? 'unidade de coleta',
-      reason: payload.reason,
+      reason: appointment?.cancellationReason ?? null,
       canceledByStaff: payload.canceledByStaff,
     });
   }

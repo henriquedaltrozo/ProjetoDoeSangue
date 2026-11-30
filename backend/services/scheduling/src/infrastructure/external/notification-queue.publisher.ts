@@ -58,8 +58,6 @@ export class NotificationQueuePublisher implements NotificationPublisher {
   async enqueueIntervalCompleted(payload: IntervalCompletedJobPayload): Promise<void> {
     await this.queue.add(NotificationJobType.INTERVAL_COMPLETED, sealJson(payload), {
       ...DEFAULT_JOB_OPTIONS,
-      // Entrega "pelo menos uma vez" do outbox: com jobId fixo por agendamento, repetições do
-      // mesmo evento não geram um segundo e-mail (os concluídos ficam 7 dias para valer a regra).
       ...(payload.appointmentId
         ? {
             jobId: `interval-${payload.appointmentId}`,
@@ -85,7 +83,6 @@ export class NotificationQueuePublisher implements NotificationPublisher {
       jobId: `canceled-${payload.appointmentId}`,
       removeOnComplete: { age: 7 * 24 * 3600 },
     });
-    // A confirmação do agendamento, se ainda estiver na fila, já não faz sentido.
     await (await this.queue.getJob(`booked-${payload.appointmentId}`))?.remove();
   }
 

@@ -1,5 +1,4 @@
-import { IsCalendarDate } from '@shared/presentation/http';
-import { IsOptional } from 'class-validator';
+import { IsCalendarDate, IsOmittable } from '@shared/presentation/http';
 
 /**
  * Corpo de POST /donors/:id/donations/complete (chamada interna). `donationDate` (AAAA-MM-DD) é a
@@ -7,7 +6,7 @@ import { IsOptional } from 'class-validator';
  * chamada dá o mesmo resultado) e nunca recua uma `lastDonationAt` mais recente. Sem ela, vale hoje.
  */
 export class CompleteDonationDto {
-  @IsOptional()
+  @IsOmittable()
   @IsCalendarDate()
   donationDate?: string;
 }

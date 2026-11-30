@@ -12,6 +12,5 @@ export const DEFAULT_JOB_OPTIONS: JobsOptions = {
   attempts: 10,
   backoff: { type: 'exponential', delay: 30_000 },
   removeOnComplete: true,
-  // Um job que falhou guarda nome e e-mail no Redis: fica para investigação, mas no máximo 7 dias.
   removeOnFail: { count: 100, age: 7 * 24 * 3600 },
 };

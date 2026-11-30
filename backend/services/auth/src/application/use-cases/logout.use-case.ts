@@ -5,6 +5,10 @@ import {
 } from '../ports/refresh-token.repository';
 import { TOKEN_GENERATOR, TokenGenerator } from '../ports/token-generator.port';
 
+/**
+ * Encerra a sessão do cookie: revoga o refresh token apresentado. Não depende do token de acesso
+ * (que pode já ter vencido): quem tem o refresh token é o dono da sessão.
+ */
 export class LogoutUseCase {
   static readonly inject = [REFRESH_TOKEN_REPOSITORY, TOKEN_GENERATOR, CLOCK] as const;
 
@@ -14,8 +18,8 @@ export class LogoutUseCase {
     private readonly clock: Clock,
   ) {}
 
-  async execute(userId: string, refreshToken: string | undefined): Promise<void> {
+  async execute(refreshToken: string | undefined): Promise<void> {
     if (!refreshToken) return;
-    await this.refreshTokens.revokeByHash(userId, this.tokens.hash(refreshToken), this.clock.now());
+    await this.refreshTokens.revokeByHash(this.tokens.hash(refreshToken), this.clock.now());
   }
 }

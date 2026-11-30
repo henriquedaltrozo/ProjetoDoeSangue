@@ -1,7 +1,8 @@
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
-import type { TokenRevocation } from '../../application/auth';
+import { revocationSecond, type TokenRevocation } from '../../application/auth';
+import { redisConnection } from '../config/redis-connection';
 
 /**
  * Por quanto tempo a revogação fica guardada: precisa cobrir a validade do token de acesso
@@ -22,8 +23,7 @@ export class RedisTokenRevocation implements TokenRevocation, OnModuleDestroy {
 
   constructor(config: ConfigService) {
     this.client = new Redis({
-      host: config.get<string>('REDIS_HOST', 'localhost'),
-      port: config.get<number>('REDIS_PORT', 6379),
+      ...redisConnection(config),
       lazyConnect: true,
       maxRetriesPerRequest: 1,
       retryStrategy: (times) => Math.min(times * 1000, 30_000),
@@ -39,8 +39,12 @@ export class RedisTokenRevocation implements TokenRevocation, OnModuleDestroy {
 
   async revokeUser(userId: string, at: Date): Promise<void> {
     try {
-      const seconds = Math.floor(at.getTime() / 1000);
-      await this.client.set(this.key(userId), String(seconds), 'EX', REVOCATION_TTL_SECONDS);
+      await this.client.set(
+        this.key(userId),
+        String(revocationSecond(at)),
+        'EX',
+        REVOCATION_TTL_SECONDS,
+      );
     } catch (err) {
       this.logger.error(
         `Falha ao revogar os tokens do usuário ${userId}: ${(err as Error).message}`,

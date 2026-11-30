@@ -1,4 +1,5 @@
 import { ConfigService } from '@nestjs/config';
+import { redisConnection } from '../config/redis-connection';
 
 /**
  * Opções de conexão Redis para @nestjs/bullmq (usado tanto pelos produtores
@@ -7,9 +8,6 @@ import { ConfigService } from '@nestjs/config';
  */
 export function buildBullConnectionOptions(config: ConfigService) {
   return {
-    connection: {
-      host: config.get<string>('REDIS_HOST', 'localhost'),
-      port: config.get<number>('REDIS_PORT', 6379),
-    },
+    connection: redisConnection(config),
   };
 }

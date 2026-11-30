@@ -17,7 +17,6 @@ export class DonorVersionAuditSearch1762000000000 implements MigrationInterface 
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
-    // O Postgres não remove um valor de enum; registros SEARCH viram VIEW e o tipo é recriado.
     await queryRunner.query(
       `UPDATE "eligibility"."audit_accesses" SET "action" = 'VIEW' WHERE "action" = 'SEARCH'`,
     );

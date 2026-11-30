@@ -21,6 +21,9 @@ import { Cpf, Email } from '../value-objects';
 /** Texto que substitui campos de texto livre potencialmente identificantes na anonimização. */
 export const TEXT_ANONYMIZED = '[dados removidos a pedido do titular]';
 
+/** Data de nascimento de um doador anonimizado: apagada (nula no banco). */
+export const ERASED_BIRTH_DATE = '';
+
 export interface DonorProps {
   id: string;
   userId: string;
@@ -41,7 +44,6 @@ export interface DonorProps {
   active: boolean;
   createdAt: Date;
   updatedAt: Date;
-  // Declarações do doador (o sistema não tem o histórico de fora dele). Ausente = não declarado.
   /** Menor de 18 anos: nome do responsável legal. */
   guardianName?: string | null;
   /** Menor de 18 anos: confirmou que apresentará o termo de consentimento assinado. */
@@ -102,7 +104,7 @@ export interface DonorRegistrationData {
   bloodType?: BloodType;
   /** [LGPD] Consentimento para o uso dos dados de saúde: o cadastro só é aceito com true. */
   healthDataConsent?: boolean;
-  /** [LGPD] Versão do termo que o doador viu; ausente = a vigente; outra versão recusa o cadastro. */
+  /** [LGPD] Versão do termo que o doador viu: obrigatória, e só a vigente é aceita. */
   consentTermVersion?: string;
   /** O e-mail já foi confirmado (ausente = sim). */
   emailVerified?: boolean;
@@ -215,14 +217,15 @@ export class Donor {
    */
   static draft(data: DonorRegistrationData, now: Date): NewDonor {
     const todayISO = toDateISO(now);
-    // Dados de saúde (dado sensível, LGPD art. 11) só são tratados com consentimento específico.
     if (data.healthDataConsent !== true) {
       throw new InvalidValueError(
         'É preciso concordar com o uso dos seus dados de saúde para se cadastrar.',
       );
     }
-    // O consentimento vale para o texto que o doador viu: se o termo mudou, ele precisa ler o novo.
-    if (data.consentTermVersion !== undefined && data.consentTermVersion !== CONSENT_TERM_VERSION) {
+    if (!data.consentTermVersion) {
+      throw new InvalidValueError('Informe a versão do termo de consentimento que você leu.');
+    }
+    if (data.consentTermVersion !== CONSENT_TERM_VERSION) {
       throw new InvalidValueError(
         'O termo de consentimento mudou. Leia a versão atual e concorde de novo para se cadastrar.',
       );
@@ -254,7 +257,6 @@ export class Donor {
       active: true,
       guardianName: data.guardianName?.trim() || null,
       guardianConsentDeclared: data.guardianConsent ?? false,
-      // Uma última doação anterior aos 60 responde a pergunta, mesmo que a resposta tenha sido outra.
       donatedBefore60:
         lastDonation && isBeforeSixty(data.birthDate, lastDonation)
           ? true
@@ -271,11 +273,21 @@ export class Donor {
     };
   }
 
+  /** Conta excluída (doador anonimizado): o cadastro não muda mais nem é avaliado. */
+  ensureActive(): void {
+    if (!this.active) {
+      throw new BusinessRuleError(
+        'Este doador excluiu a conta: o cadastro dele não pode mais ser alterado nem avaliado.',
+      );
+    }
+  }
+
   /**
    * O doador corrige o que declarou (ex.: completou 60 anos e informa que já doou antes). Deixar de
    * se declarar doador regular desfaz a avaliação médica, que só vale para doadores regulares.
    */
   updateDeclarations(data: DonorDeclarationsData): void {
+    this.ensureActive();
     const guardianName =
       data.guardianName === undefined ? this.guardianName : data.guardianName.trim() || null;
     const guardianConsent = data.guardianConsent ?? this.guardianConsentDeclared;
@@ -298,6 +310,7 @@ export class Donor {
    * MEDICAL_CLEARANCE_VALIDITY_MONTHS meses; registrar de novo renova.
    */
   registerMedicalClearance(adminId: string, now: Date): void {
+    this.ensureActive();
     if (calculateAge(this.birthDate, now) <= MAX_AGE_YEARS) {
       throw new BusinessRuleError(
         'A avaliação médica só é registrada para doadores com 70 anos ou mais.',
@@ -316,6 +329,7 @@ export class Donor {
    * de poder doar. O motivo é obrigatório, para quem consultar o cadastro depois saber por quê.
    */
   registerPermanentUnfitness(reason: string): void {
+    this.ensureActive();
     const text = reason.trim();
     if (text.length < 3) {
       throw new InvalidValueError('Descreva o motivo da inaptidão permanente.');
@@ -328,6 +342,7 @@ export class Donor {
 
   /** [admin] Desfaz a inaptidão permanente (ex.: registrada por engano no doador errado). */
   revokePermanentUnfitness(): void {
+    this.ensureActive();
     if (!this.permanentUnfit) {
       throw new BusinessRuleError('O doador não está registrado como inapto permanente.');
     }
@@ -336,6 +351,7 @@ export class Donor {
 
   /** [admin] Desfaz a avaliação médica (ex.: nova avaliação desfavorável). */
   revokeMedicalClearance(): void {
+    this.ensureActive();
     this.mutate({ medicalClearanceAt: null, medicalClearanceBy: null });
   }
 
@@ -345,6 +361,7 @@ export class Donor {
    * declarações que a nova idade passar a exigir, cobradas pela avaliação).
    */
   updateProfile(data: DonorProfileData, now: Date): void {
+    this.ensureActive();
     const todayISO = toDateISO(now);
     const birthDate = data.birthDate ?? this.birthDate;
     if (data.birthDate !== undefined) {
@@ -377,7 +394,6 @@ export class Donor {
       ...(data.weightKg !== undefined && { weightKg: data.weightKg }),
       ...(data.bloodType !== undefined && { bloodType: data.bloodType }),
       ...(data.receiveAlerts !== undefined && { receiveAlerts: data.receiveAlerts }),
-      // A avaliação médica foi feita para a idade de antes: com outra data de nascimento, deixa de valer.
       ...(birthDateChanged && { medicalClearanceAt: null, medicalClearanceBy: null }),
       ...(birthDateChanged &&
         this.lastDonationAt &&
@@ -390,6 +406,7 @@ export class Donor {
 
   /** Nome e e-mail, vindos do auth-service quando o usuário os troca na conta. */
   updateIdentity(data: DonorIdentityData): void {
+    this.ensureActive();
     const completeName = data.completeName?.trim();
     if (completeName !== undefined && completeName.length < 3) {
       throw new InvalidValueError('Informe o nome completo.');
@@ -421,21 +438,22 @@ export class Donor {
     this.mutate({
       lastDonationAt: nextLastDonation ?? this.lastDonationAt,
       donationDates: history,
-      // Guarda o fato: o histórico só mantém 12 meses e a última doação, e esta data se perderia.
-      ...(isBeforeSixty(this.birthDate, date) && { donatedBefore60: true }),
+      ...(this.birthDate && isBeforeSixty(this.birthDate, date) && { donatedBefore60: true }),
     });
     return true;
   }
 
   /**
-   * [LGPD] Descaracteriza o que identifica a pessoa e desativa o doador, preservando dados
-   * clínicos/estatísticos (tipo sanguíneo, doações). O CPF vira um hash determinístico do id
-   * (cabe nos 11 caracteres, nunca colide e respeita a unicidade).
+   * [LGPD] Descaracteriza o que identifica a pessoa, apaga a data de nascimento e desativa o doador,
+   * preservando dados clínicos/estatísticos (tipo sanguíneo, doações). O CPF vira um pseudônimo determinístico do id:
+   * 11 caracteres começando por "x", então nunca é um CPF de verdade (que só tem dígitos) e não
+   * impede ninguém de se cadastrar com o próprio CPF. A unicidade continua garantida pelo índice.
    */
   anonymize(): void {
     this.mutate({
       completeName: 'Doador anonimizado',
       cpf: pseudonymize(this.id),
+      birthDate: ERASED_BIRTH_DATE,
       phone: null,
       email: `anon-${this.id}@anonymized.local`,
       permanentUnfitnessReason: this.permanentUnfitnessReason ? TEXT_ANONYMIZED : null,
@@ -478,7 +496,7 @@ function validateBirthDate(birthDate: string, now: Date): void {
 function requireDeclarationsForAge(data: DonorRegistrationData, age: number): void {
   if (age < ADULT_AGE_YEARS && (!data.guardianName?.trim() || data.guardianConsent !== true)) {
     throw new InvalidValueError(
-      'Menores de 18 anos precisam informar o responsável legal e confirmar que apresentarão o termo de consentimento assinado por ele.',
+      'Menores de 18 anos precisam informar o responsável legal e confirmar que apresentarão o termo de consentimento assinado por ele e a cópia do documento dele.',
     );
   }
   if (age >= MAX_AGE_FIRST_DONATION_YEARS && typeof data.donatedBefore60 !== 'boolean') {
@@ -489,7 +507,10 @@ function requireDeclarationsForAge(data: DonorRegistrationData, age: number): vo
   }
 }
 
-/** Pseudônimo determinístico e puro (FNV-1a duplo) de 11 caracteres hex; evita dependência de `crypto` no domínio. */
+/**
+ * Pseudônimo determinístico e puro (FNV-1a duplo): "x" + 10 caracteres hex, sem depender de `crypto`
+ * no domínio. O prefixo garante que o valor nunca seja só dígitos (um CPF real).
+ */
 function pseudonymize(value: string): string {
   let h1 = 0x811c9dc5;
   let h2 = 0x01000193;
@@ -498,5 +519,5 @@ function pseudonymize(value: string): string {
     h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
     h2 = Math.imul(h2 ^ c, 0x811c9dc5) >>> 0;
   }
-  return (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).slice(0, 11);
+  return `x${(h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).slice(0, 10)}`;
 }

@@ -1,5 +1,5 @@
-import { cpfIndex, nameWordIndexes } from '@shared/infrastructure/persistence';
-import { Donor } from '../../../domain/entities/donor';
+import { bloodTypeIndex, cpfIndex, nameWordIndexes } from '@shared/infrastructure/persistence';
+import { Donor, ERASED_BIRTH_DATE } from '../../../domain/entities/donor';
 import { DonorOrmEntity } from '../orm-entities/donor.orm-entity';
 
 export const DonorMapper = {
@@ -9,7 +9,7 @@ export const DonorMapper = {
       userId: orm.userId,
       completeName: orm.completeName,
       cpf: orm.cpf,
-      birthDate: orm.birthDate,
+      birthDate: orm.birthDate ?? ERASED_BIRTH_DATE,
       sex: orm.sex,
       phone: orm.phone ?? null,
       email: orm.email,
@@ -46,12 +46,13 @@ export const DonorMapper = {
       nameIndexes: nameWordIndexes(donor.completeName),
       cpf: donor.cpf,
       cpfIndex: cpfIndex(donor.cpf),
-      birthDate: donor.birthDate,
+      birthDate: donor.birthDate || null,
       sex: donor.sex,
       phone: donor.phone,
       email: donor.email,
       weightKg: donor.weightKg,
       bloodType: donor.bloodType,
+      bloodTypeIndex: donor.bloodType ? bloodTypeIndex(donor.bloodType) : null,
       lastDonationAt: donor.lastDonationAt,
       donationDates: donor.donationDates,
       permanentUnfit: donor.permanentUnfit,

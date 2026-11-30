@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThan, MoreThanOrEqual, Repository } from 'typeorm';
 import { CompletionWithoutEvent, OutboxRepository } from '../../../application/ports';
-import { NewOutboxEvent, OutboxEvent, OutboxStatus } from '../../../domain/outbox';
+import { NewOutboxEvent, OutboxEvent, OutboxEventType, OutboxStatus } from '../../../domain/outbox';
 import { OutboxEventMapper } from '../mappers/outbox-event.mapper';
 import { OutboxEventOrmEntity } from '../orm-entities/outbox-event.orm-entity';
 
@@ -28,7 +28,6 @@ export class OutboxTypeOrmRepository implements OutboxRepository {
       .split('.')
       .map((part) => `"${part}"`)
       .join('.');
-    // Um único comando: seleciona e trava (SKIP LOCKED) e já adia o vencimento; o commit é imediato.
     const output = await this.repo.query(
       `UPDATE ${table} SET "nextAttemptAt" = $1
         WHERE id IN (
@@ -40,7 +39,6 @@ export class OutboxTypeOrmRepository implements OutboxRepository {
         RETURNING *`,
       [leaseUntil, OutboxStatus.PENDING, limit],
     );
-    // No Postgres, o TypeORM devolve [linhas, quantidade] para UPDATE.
     const rows = (Array.isArray(output[0]) ? output[0] : output) as OutboxEventOrmEntity[];
     return rows
       .map((row) => OutboxEventMapper.toDomain(this.repo.create(row)))
@@ -114,9 +112,10 @@ export class OutboxTypeOrmRepository implements OutboxRepository {
           WHERE a.status = $1
             AND a."completedAt" >= GREATEST($2::timestamptz, now() - make_interval(days => $3))
             AND NOT EXISTS (
-              SELECT 1 FROM scheduling.outbox_events o WHERE o.payload->>'appointmentId' = a.id::text
+              SELECT 1 FROM scheduling.outbox_events o
+               WHERE o.type = $4 AND o.payload->>'appointmentId' = a.id::text
             )`,
-        [AppointmentStatus.COMPLETED, since, windowDays],
+        [AppointmentStatus.COMPLETED, since, windowDays, OutboxEventType.DONATION_COMPLETED],
       );
     return lines.map((l) => ({
       appointmentId: l.id,

@@ -5,8 +5,8 @@ import { Module } from '@nestjs/common';
 /**
  * Módulo raiz do gateway. Não define rotas de negócio próprias além de
  * /health, que faz ping HTTP no /health de cada serviço de destino - o
- * roteamento por reverse proxy (auth/eligibility/scheduling) é montado em
- * main.ts via http-proxy-middleware (ver infrastructure/gateway/proxy/proxy-routes.ts).
+ * roteamento por reverse proxy (auth/eligibility/scheduling/notification) é montado em
+ * main.ts via http-proxy-middleware (ver infrastructure/proxy/proxy-routes.ts).
  */
 @Module({
   imports: [
