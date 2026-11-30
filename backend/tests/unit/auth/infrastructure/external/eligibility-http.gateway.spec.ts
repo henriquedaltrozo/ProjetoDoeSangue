@@ -56,10 +56,10 @@ describe('EligibilityHttpGateway (auth)', () => {
 
   it('traduz 400 em InvalidEntryError com a mensagem do eligibility', async () => {
     http.send.mockRejectedValueOnce(
-      remoteFailure(400, 'Informe se você já doou sangue antes dos 60 anos.'),
+      remoteFailure(400, 'Informe se você já doou sangue alguma vez.'),
     );
     await expect(gateway.createDonor(donor)).rejects.toThrow(
-      new InvalidEntryError('Informe se você já doou sangue antes dos 60 anos.'),
+      new InvalidEntryError('Informe se você já doou sangue alguma vez.'),
     );
   });
 

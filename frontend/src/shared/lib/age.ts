@@ -21,12 +21,12 @@ export function formatBirthDateWithAge(birthDate: string, today: Date = new Date
 
 /**
  * O que o doador precisa declarar conforme a idade (mesma regra do backend): menores de 18 informam
- * o responsável legal; a partir dos 60, se já doaram antes dos 60; a partir dos 70, se são regulares.
+ * o responsável legal; a partir dos 61, se já doaram alguma vez; a partir dos 70, se são regulares.
  */
 export function declarationsForAge(age: number | null) {
   return {
     guardian: age !== null && age < 18,
-    donatedBefore60: age !== null && age >= 60,
+    hasDonated: age !== null && age >= 61,
     regularDonor: age !== null && age >= 70,
   }
 }

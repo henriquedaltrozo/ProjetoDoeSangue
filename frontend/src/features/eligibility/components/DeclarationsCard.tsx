@@ -31,7 +31,7 @@ function clearanceText(donor: DonorResponseDto): string {
 
 /**
  * Declarações que o doador faz porque o sistema não tem o histórico dele: responsável legal (menores
- * de 18), doação antes dos 60 (60 anos ou mais) e doador regular (70 ou mais). Só aparece quando há
+ * de 18), se já doou alguma vez (61 anos ou mais) e doador regular (70 ou mais). Só aparece quando há
  * algo a declarar para a idade.
  */
 export function DeclarationsCard({ donor }: { donor: DonorResponseDto }) {
@@ -50,12 +50,12 @@ export function DeclarationsCard({ donor }: { donor: DonorResponseDto }) {
         guardianName: donor.guardianName ?? '',
         guardianConsent: donor.guardianConsentDeclared,
       }),
-      ...(required.donatedBefore60 && { donatedBefore60: answer(donor.donatedBefore60) }),
+      ...(required.hasDonated && { hasDonated: answer(donor.hasDonated) }),
       ...(required.regularDonor && { regularDonor: answer(donor.regularDonorDeclared) }),
     })
-  }, [donor, reset, required.guardian, required.donatedBefore60, required.regularDonor])
+  }, [donor, reset, required.guardian, required.hasDonated, required.regularDonor])
 
-  if (!required.guardian && !required.donatedBefore60 && !required.regularDonor) {
+  if (!required.guardian && !required.hasDonated && !required.regularDonor) {
     return null
   }
 
@@ -80,11 +80,11 @@ export function DeclarationsCard({ donor }: { donor: DonorResponseDto }) {
               </label>
             </>
           )}
-          {required.donatedBefore60 && (
+          {required.hasDonated && (
             <SelectField
-              label="Você já doou sangue antes dos 60 anos?"
-              error={errors.donatedBefore60?.message}
-              {...register('donatedBefore60')}
+              label="Você já doou sangue alguma vez?"
+              error={errors.hasDonated?.message}
+              {...register('hasDonated')}
             >
               <option value="">Não respondido</option>
               <option value="yes">Sim</option>

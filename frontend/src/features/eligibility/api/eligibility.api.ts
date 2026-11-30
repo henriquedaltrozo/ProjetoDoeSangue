@@ -55,7 +55,7 @@ export interface UpdateProfilePayload {
   /** Declarações (só as que valem para a idade do doador). */
   guardianName?: string
   guardianConsent?: boolean
-  donatedBefore60?: boolean
+  hasDonated?: boolean
   regularDonor?: boolean
   /** Aceita receber avisos de campanhas e de quando pode doar de novo. */
   receiveAlerts?: boolean

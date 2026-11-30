@@ -23,7 +23,7 @@ export interface DonorResponse {
   updatedAt: string;
   guardianName: string | null;
   guardianConsentDeclared: boolean;
-  donatedBefore60: boolean | null;
+  hasDonated: boolean | null;
   regularDonorDeclared: boolean;
   medicalClearanceAt: string | null;
   medicalClearanceValidUntil: string | null;
@@ -87,7 +87,7 @@ export function toDonorResponse(donor: DonorOutput): DonorResponse {
     updatedAt: donor.updatedAt.toISOString(),
     guardianName: donor.guardianName,
     guardianConsentDeclared: donor.guardianConsentDeclared,
-    donatedBefore60: donor.donatedBefore60,
+    hasDonated: donor.hasDonated,
     regularDonorDeclared: donor.regularDonorDeclared,
     medicalClearanceAt: donor.medicalClearanceAt,
     medicalClearanceValidUntil: donor.medicalClearanceValidUntil,

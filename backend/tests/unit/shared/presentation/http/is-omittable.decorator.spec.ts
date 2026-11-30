@@ -18,7 +18,7 @@ describe('IsOmittable', () => {
     expect(await errorsOf({ guardianName: 'x' })).toEqual(['guardianName']);
   });
 
-  it.each(['guardianName', 'guardianConsent', 'donatedBefore60', 'regularDonor'])(
+  it.each(['guardianName', 'guardianConsent', 'hasDonated', 'regularDonor'])(
     'recusa null em %s',
     async (field) => {
       expect(await errorsOf({ [field]: null })).toEqual([field]);

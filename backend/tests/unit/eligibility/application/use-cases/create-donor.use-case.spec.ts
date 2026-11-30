@@ -76,17 +76,17 @@ describe('CreateDonorUseCase', () => {
     const donor = await useCase.execute({
       ...dto,
       birthDate: '1962-03-01',
-      donatedBefore60: true,
+      hasDonated: true,
       lastDonationDate: '2026-06-01',
     });
     expect(donor).toMatchObject({
-      donatedBefore60: true,
+      hasDonated: true,
       lastDonationAt: '2026-06-01',
       donationDates: ['2026-06-01'],
     });
   });
 
-  it('recusa o cadastro de quem tem 60 anos ou mais sem responder se doou antes dos 60', async () => {
+  it('recusa o cadastro de quem tem 61 anos ou mais sem responder se já doou alguma vez', async () => {
     await expect(useCase.execute({ ...dto, birthDate: '1962-03-01' })).rejects.toBeInstanceOf(
       InvalidValueError,
     );

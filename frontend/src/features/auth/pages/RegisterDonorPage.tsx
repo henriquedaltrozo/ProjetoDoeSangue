@@ -139,12 +139,12 @@ export function RegisterDonorPage() {
           </fieldset>
         )}
 
-        {required.donatedBefore60 && (
+        {required.hasDonated && (
           <SelectField
-            label="Você já doou sangue antes dos 60 anos?"
+            label="Você já doou sangue alguma vez?"
             wrapperClassName="sm:col-span-2"
-            error={errors.donatedBefore60?.message}
-            {...register('donatedBefore60')}
+            error={errors.hasDonated?.message}
+            {...register('hasDonated')}
           >
             <option value="">Selecione</option>
             <option value="yes">Sim</option>

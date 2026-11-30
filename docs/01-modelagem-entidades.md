@@ -136,7 +136,7 @@ completas: ver `03-regras-elegibilidade.md`).
 | `donationDates`                  | text (cifrado 🔒)                 | lista JSON das doações dos últimos 12 meses (limite anual), cifrada por inteiro |
 | `guardianName`                   | text, nullable (cifrado 🔒)       | menores de 18: responsável legal declarado              |
 | `guardianConsentDeclared`        | text (cifrado 🔒, booleano)       | menores de 18: confirmou que levará o termo assinado    |
-| `donatedBefore60`                | text, nullable (cifrado 🔒, booleano) | 60 anos ou mais: declarou ter doado antes dos 60 (`null` = não respondeu) |
+| `hasDonated`                | text, nullable (cifrado 🔒, booleano) | 61 anos ou mais: declarou se já doou alguma vez (`null` = não respondeu) |
 | `regularDonorDeclared`           | text (cifrado 🔒, booleano)       | 70 anos ou mais: declarou ser doador voluntário regular |
 | `medicalClearanceAt`, `medicalClearanceBy` | text (cifrado 🔒) / uuid, nullable | 70 anos ou mais: avaliação médica favorável registrada pelo admin; vale 12 meses |
 | `permanentUnfit`                | text (cifrado 🔒, booleano)       | inaptidão definitiva registrada                      |
@@ -383,7 +383,7 @@ esses dados, além do que já é padrão no projeto (bcrypt para senhas, hash SH
 `ValueTransformer` do TypeORM (AES-256-GCM, com etiqueta de autenticação: valor adulterado no banco falha na leitura) aplicado às colunas de saúde do `eligibility-service`:
 `donors.completeName`, `donors.cpf`, `donors.birthDate`, `donors.phone`, `donors.email`, `donors.weightKg`,
 `donors.bloodType`, `donors.permanentUnfitnessReason`, `donors.guardianName`, `donors.sex`, `donors.lastDonationAt`,
-`donors.donationDates`, `donors.permanentUnfit`, as declarações (`guardianConsentDeclared`, `donatedBefore60`,
+`donors.donationDates`, `donors.permanentUnfit`, as declarações (`guardianConsentDeclared`, `hasDonated`,
 `regularDonorDeclared`) e `donors.medicalClearanceAt`; `temporary_unfitness.reason`, `category`, `startDate`,
 `expectedEndDate` e `actualEndDate`; `eligibility_assessments.result`, `reasons`, `notices` e `nextEligibilityDate`
 (eligibility, migration `1763300000000-encrypt-health-data`); `users.email`, `users.name` e `users.pendingEmail` (auth); `notification_logs.recipient`,

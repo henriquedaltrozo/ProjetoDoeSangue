@@ -27,7 +27,7 @@ function main() {
     menosEtapasManuais: reduz,
     verificacoesH1AntesDaIda: antesDaIda,
     sustentada: reduz && antesDaIda,
-    natureza: 'inferência a partir de documentos públicos (sem entrevista nem visita)',
+    natureza: 'inferência a partir de um documento público (sem entrevista nem visita)',
   };
   gravar('resultados-h3.json', resultado);
 

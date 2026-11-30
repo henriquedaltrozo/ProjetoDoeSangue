@@ -120,9 +120,9 @@ export class DonorOrmEntity {
   @Column({ type: 'text', transformer: encryptedBooleanColumn() })
   guardianConsentDeclared: boolean;
 
-  /** Declarou ter doado antes dos 60 anos (null = não respondeu). */
+  /** Declarou se já doou alguma vez (null = não respondeu). */
   @Column({ type: 'text', nullable: true, transformer: encryptedBooleanColumn() })
-  donatedBefore60: boolean | null;
+  hasDonated: boolean | null;
 
   @Column({ type: 'text', transformer: encryptedBooleanColumn() })
   regularDonorDeclared: boolean;

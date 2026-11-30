@@ -19,7 +19,7 @@ import {
   ANNUAL_WINDOW_MONTHS,
 } from '../rules/eligibility-rules.constants';
 import { addDays, addMonths, ageOnDate, birthdayAt, toDateISO } from './dates';
-import { hasDonatedBefore60, isMedicalClearanceValid } from './age-rules';
+import { hasDonatedEver, isMedicalClearanceValid } from './age-rules';
 import { isWithinAnnualWindow } from './record-donation';
 
 export interface AssessmentEntry {
@@ -104,7 +104,7 @@ export function assessEligibility({
         reasons.push(IneligibilityReason.MEDICAL_CLEARANCE_REQUIRED);
         undatedReason = true;
       }
-    } else if (age >= MAX_AGE_FIRST_DONATION_YEARS && !hasDonatedBefore60(donor)) {
+    } else if (age >= MAX_AGE_FIRST_DONATION_YEARS && !hasDonatedEver(donor)) {
       reasons.push(IneligibilityReason.AGE_ABOVE_MAX_FIRST_DONATION);
       undatedReason = true;
     }

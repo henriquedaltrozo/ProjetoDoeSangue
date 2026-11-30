@@ -39,7 +39,7 @@ export interface DonorOutput {
   readonly updatedAt: Date;
   readonly guardianName: string | null;
   readonly guardianConsentDeclared: boolean;
-  readonly donatedBefore60: boolean | null;
+  readonly hasDonated: boolean | null;
   readonly regularDonorDeclared: boolean;
   readonly medicalClearanceAt: string | null;
   /** Último dia em que a avaliação médica vale (null sem avaliação). */
@@ -115,7 +115,7 @@ export function toDonorOutput(entity: Donor): DonorOutput {
     updatedAt: entity.updatedAt,
     guardianName: entity.guardianName,
     guardianConsentDeclared: entity.guardianConsentDeclared,
-    donatedBefore60: entity.donatedBefore60,
+    hasDonated: entity.hasDonated,
     regularDonorDeclared: entity.regularDonorDeclared,
     medicalClearanceAt: entity.medicalClearanceAt,
     medicalClearanceValidUntil: entity.medicalClearanceAt

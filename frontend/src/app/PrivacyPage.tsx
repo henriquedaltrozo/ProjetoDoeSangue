@@ -44,7 +44,7 @@ export function PrivacyPage() {
             </li>
             <li>
               <strong>Saúde:</strong> peso, tipo sanguíneo, datas das doações, inaptidões registradas pelo hemocentro e
-              as declarações que você faz (responsável legal, doação antes dos 60, doador regular).
+              as declarações que você faz (responsável legal, se já doou alguma vez, doador regular).
             </li>
             <li>
               <strong>Agendamentos:</strong> unidade, data, horário e se você compareceu.

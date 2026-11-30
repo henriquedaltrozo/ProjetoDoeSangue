@@ -59,7 +59,7 @@ export const registerDonorSchema = z
     weightKg: z.coerce.number().min(1, 'Informe um peso válido.').max(300, 'Informe um peso válido.'),
     guardianName: z.string().max(150).optional(),
     guardianConsent: z.boolean().optional(),
-    donatedBefore60: yesNo,
+    hasDonated: yesNo,
     regularDonor: yesNo,
     lastDonationDate: z.string().optional(),
     bloodType: z.enum(['', ...BLOOD_TYPES]).optional(),
@@ -85,11 +85,11 @@ export const registerDonorSchema = z
         })
       }
     }
-    if (required.donatedBefore60 && !values.donatedBefore60) {
+    if (required.hasDonated && !values.hasDonated) {
       ctx.addIssue({
         code: 'custom',
-        path: ['donatedBefore60'],
-        message: 'Responda se você já doou sangue antes dos 60 anos.',
+        path: ['hasDonated'],
+        message: 'Responda se você já doou sangue alguma vez.',
       })
     }
     if (required.regularDonor && !values.regularDonor) {
@@ -103,7 +103,7 @@ export const registerDonorSchema = z
     ({
       guardianName,
       guardianConsent,
-      donatedBefore60,
+      hasDonated,
       regularDonor,
       lastDonationDate,
       confirmPassword: _confirmPassword,
@@ -120,7 +120,7 @@ export const registerDonorSchema = z
         ...(bloodType && { bloodType }),
         ...(phone && { phone }),
         ...(required.guardian && { guardianName: guardianName?.trim(), guardianConsent: guardianConsent === true }),
-        ...(required.donatedBefore60 && { donatedBefore60: donatedBefore60 === 'yes' }),
+        ...(required.hasDonated && { hasDonated: hasDonated === 'yes' }),
         ...(required.regularDonor && { regularDonor: regularDonor === 'yes' }),
         ...(lastDonationDate && { lastDonationDate }),
       }

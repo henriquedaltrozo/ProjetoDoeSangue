@@ -32,7 +32,7 @@ const runOn = (donationDate: string, overrides: Partial<DonorProps>) =>
 const repeat = {
   lastDonationAt: '2026-01-05',
   donationDates: ['2026-01-05'],
-  donatedBefore60: true,
+  hasDonated: true,
 };
 
 describe('Norma - idade', () => {
@@ -72,7 +72,7 @@ describe('Norma - idade', () => {
     ['69 anos, 11 meses e 29 dias (véspera dos 70 anos)', '1956-10-03', []],
     ['exatamente 70 anos hoje', '1956-10-02', [R.AGE_ABOVE_MAX]],
     ['70 anos e 1 dia', '1956-10-01', [R.AGE_ABOVE_MAX]],
-  ])('idade máxima (doador de repetição, não regular): %s', (_d, birthDate, reasons) => {
+  ])('idade máxima (já doou, não regular): %s', (_d, birthDate, reasons) => {
     expect(run({ birthDate, ...repeat }).reasons).toEqual(reasons);
   });
 
@@ -102,34 +102,34 @@ describe('Norma - idade', () => {
   });
 
   it.each([
-    ['59 anos, 11 meses e 29 dias (véspera dos 60 anos)', '1966-10-03', []],
-    ['exatamente 60 anos hoje', '1966-10-02', [R.AGE_ABOVE_MAX_FIRST_DONATION]],
-    ['60 anos e 1 dia', '1966-10-01', [R.AGE_ABOVE_MAX_FIRST_DONATION]],
-  ])('de 60 a 69 anos, sem doação antes dos 60: %s', (_d, birthDate, reasons) => {
+    ['60 anos, 11 meses e 29 dias (véspera dos 61 anos)', '1965-10-03', []],
+    ['exatamente 61 anos hoje', '1965-10-02', [R.AGE_ABOVE_MAX_FIRST_DONATION]],
+    ['61 anos e 1 dia', '1965-10-01', [R.AGE_ABOVE_MAX_FIRST_DONATION]],
+  ])('primeira doação (nunca doou): %s', (_d, birthDate, reasons) => {
     expect(run({ birthDate }).reasons).toEqual(reasons);
   });
 
-  it('de 60 a 69 anos pode doar quem declarou ter doado antes dos 60', () => {
-    expect(run({ birthDate: '1960-01-01', donatedBefore60: true }).result).toBe(
+  it('de 61 a 69 anos pode doar quem declarou já ter doado', () => {
+    expect(run({ birthDate: '1960-01-01', hasDonated: true }).result).toBe(
       EligibilityResult.ELIGIBLE,
     );
   });
 
-  it('de 60 a 69 anos pode doar quem tem doação registrada antes dos 60', () => {
+  it('de 61 a 69 anos pode doar quem tem doação registrada antes dos 61', () => {
     expect(run({ birthDate: '1960-01-01', lastDonationAt: '2019-06-01' }).result).toBe(
       EligibilityResult.ELIGIBLE,
     );
   });
 
-  it('uma doação conhecida feita depois dos 60 não prova doação antes dos 60', () => {
+  it('de 61 a 69 anos pode doar quem tem doação registrada só depois dos 61 (não é a primeira)', () => {
     expect(
       run({ birthDate: '1960-01-01', lastDonationAt: '2026-01-05', donationDates: ['2026-01-05'] })
         .reasons,
-    ).toEqual([R.AGE_ABOVE_MAX_FIRST_DONATION]);
+    ).toEqual([]);
   });
 
-  it('declarar que não doou antes dos 60 mantém a inaptidão', () => {
-    expect(run({ birthDate: '1960-01-01', donatedBefore60: false }).reasons).toEqual([
+  it('de 61 a 69 anos não pode doar quem declarou nunca ter doado', () => {
+    expect(run({ birthDate: '1960-01-01', hasDonated: false }).reasons).toEqual([
       R.AGE_ABOVE_MAX_FIRST_DONATION,
     ]);
   });
@@ -143,8 +143,8 @@ describe('Norma - idade no dia da doação agendada', () => {
     expect(runOn('2026-10-09', { birthDate: '1956-10-10', ...repeat }).reasons).toEqual([]);
   });
 
-  it('quem tem 59 anos, nunca doou e agenda para depois dos 60 cai na regra dos 60', () => {
-    expect(runOn('2026-10-15', { birthDate: '1966-10-10' }).reasons).toEqual([
+  it('quem tem 60 anos, nunca doou e agenda para depois dos 61 cai na regra da primeira doação', () => {
+    expect(runOn('2026-10-15', { birthDate: '1965-10-10' }).reasons).toEqual([
       R.AGE_ABOVE_MAX_FIRST_DONATION,
     ]);
   });
@@ -344,10 +344,18 @@ describe('Norma - inaptidões e combinação de motivos', () => {
   it.each([
     ['peso abaixo do mínimo', { weightKg: 45 }],
     ['menor sem o termo', { birthDate: '2009-05-01' }],
-    ['60 anos sem doação antes', { birthDate: '1965-01-01', lastDonationAt: '2026-09-02' }],
   ])('com um motivo sem prazo (%s), não promete próxima data', (_d, overrides) => {
     const r = run({ lastDonationAt: '2026-09-02', donationDates: ['2026-09-02'], ...overrides });
     expect(r.reasons).toContain(R.MIN_INTERVAL_NOT_FULFILLED);
+    expect(r.nextEligibilityDate).toBeNull();
+  });
+
+  it('com um motivo sem prazo (61 anos e nunca doou), não promete próxima data', () => {
+    const r = run(
+      { birthDate: '1965-01-01', hasDonated: false },
+      createTestUnfitness({ startDate: '2026-09-20', expectedEndDate: '2026-10-10' }),
+    );
+    expect(r.reasons).toEqual([R.AGE_ABOVE_MAX_FIRST_DONATION, R.ACTIVE_TEMPORARY_UNFITNESS]);
     expect(r.nextEligibilityDate).toBeNull();
   });
 });

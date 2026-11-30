@@ -13,6 +13,7 @@ import { bloodTypeIndex, cpfIndex, nameWordIndexes } from '@shared/infrastructur
 import { ConsentTermAndLegalBasis1763200000000 } from '@src/infrastructure/persistence/migrations/1763200000000-consent-term-and-legal-basis';
 import { EncryptDonorIdentity1763100000000 } from '@src/infrastructure/persistence/migrations/1763100000000-encrypt-donor-identity';
 import { EncryptHealthData1763300000000 } from '@src/infrastructure/persistence/migrations/1763300000000-encrypt-health-data';
+import { RenameHasDonated1763600000000 } from '@src/infrastructure/persistence/migrations/1763600000000-rename-has-donated';
 import {
   createTestDatabase,
   pendingSchemaChanges,
@@ -265,6 +266,9 @@ describe('repositórios de eligibility (Postgres)', () => {
       donor.updateProfile({ bloodType: BloodType.O_NEGATIVE }, new Date());
       donor.registerDonationCompleted('2026-09-01', '2026-10-02');
       await donors.save(donor);
+      const answeredNo = await newDonor();
+      answeredNo.updateDeclarations({ hasDonated: false });
+      await donors.save(answeredNo);
       const period = await unfitness.create(
         TemporaryUnfitness.draft({
           donorId: donor.id,
@@ -285,6 +289,7 @@ describe('repositórios de eligibility (Postgres)', () => {
 
       const runner = db.dataSource.createQueryRunner();
       try {
+        await new RenameHasDonated1763600000000().down(runner);
         await new EncryptHealthData1763300000000().down(runner);
         const [legacyDonor] = await db.dataSource.query(
           `SELECT sex::text AS sex, "lastDonationAt"::text AS "lastDonationAt", "donationDates",
@@ -316,6 +321,7 @@ describe('repositórios de eligibility (Postgres)', () => {
         });
 
         await new EncryptHealthData1763300000000().up(runner);
+        await new RenameHasDonated1763600000000().up(runner);
       } finally {
         await runner.release();
       }
@@ -349,12 +355,14 @@ describe('repositórios de eligibility (Postgres)', () => {
         expect(String(rawAssessment[column])).toMatch(/^gcm:/);
       }
 
+      expect((await donors.findById(answeredNo.id))?.hasDonated).toBeNull();
       expect(await donors.findById(donor.id)).toMatchObject({
         sex: Sex.F,
         lastDonationAt: '2026-09-01',
         donationDates: ['2026-09-01'],
         permanentUnfit: false,
         bloodType: BloodType.O_NEGATIVE,
+        hasDonated: true,
       });
       expect((await donors.listAcceptingAlerts(BloodType.O_NEGATIVE)).map((d) => d.id)).toEqual([
         donor.id,

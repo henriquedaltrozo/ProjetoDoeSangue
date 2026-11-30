@@ -25,8 +25,8 @@ export interface RegisterDonorPayload {
   /** Menores de 18 anos. */
   guardianName?: string
   guardianConsent?: boolean
-  /** 60 anos ou mais. */
-  donatedBefore60?: boolean
+  /** 61 anos ou mais. */
+  hasDonated?: boolean
   /** 70 anos ou mais. */
   regularDonor?: boolean
   lastDonationDate?: string

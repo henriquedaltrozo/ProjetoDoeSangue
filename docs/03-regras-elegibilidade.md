@@ -16,7 +16,7 @@ Toda avaliação gera uma linha em `eligibility_assessments` (nunca sobrescreve 
 MIN_AGE_YEARS = 16
 ADULT_AGE_YEARS = 18                     // abaixo disso, precisa do consentimento do responsável legal
 MAX_AGE_YEARS = 69                       // até 69 anos, 11 meses e 29 dias (70+ só com a exceção abaixo)
-MAX_AGE_FIRST_DONATION_YEARS = 60        // a partir dos 60, só quem já doou antes dos 60
+MAX_AGE_FIRST_DONATION_YEARS = 61        // primeira doação até 60 anos, 11 meses e 29 dias: a partir dos 61, só quem já doou alguma vez
 MIN_WEIGHT_KG = 50
 MIN_INTERVAL_MONTHS_MALE = 2
 MIN_INTERVAL_MONTHS_FEMALE = 3
@@ -25,7 +25,7 @@ MAX_DONATIONS_PER_12_MONTHS_FEMALE = 3
 ```
 
 Esses valores seguem a Portaria GM/MS nº 11.685, de 2 de julho de 2026 (Anexo I, incorporado como Anexo IV-B
-da Portaria de Consolidação GM/MS nº 5/2017), em vigor desde 30/09/2026: idade (art. 39), peso mínimo
+da Portaria de Consolidação GM/MS nº 5/2017), em vigor 90 dias após a publicação (03/07/2026): idade (art. 39), peso mínimo
 (art. 40) e intervalo mínimo e máximo anual de doações de sangue total (art. 38). O intervalo é contado em
 meses de calendário (uma doação em 02/08 libera o homem em 02/10); quando o dia não existe no mês de destino,
 vale o último dia do mês. Não cobertos (ficam fora do escopo implementado): exceção de peso por
@@ -39,22 +39,22 @@ O doador pode doar dos 16 aos 69 anos, 11 meses e 29 dias, com três condições
 | ---------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | menos de 16            | não pode doar; a próxima data elegível é o aniversário de 16 anos                                | `AGE_BELOW_MIN`                    |
 | 16 e 17                | responsável legal informado e termo de consentimento confirmado; fica apto, com o aviso `BRING_GUARDIAN_CONSENT` (levar o termo assinado no dia) | `GUARDIAN_CONSENT_REQUIRED`        |
-| 60 a 69                | já ter doado antes dos 60 anos                                                                    | `AGE_ABOVE_MAX_FIRST_DONATION`     |
+| 61 a 69                | já ter doado alguma vez                                                                           | `AGE_ABOVE_MAX_FIRST_DONATION`     |
 | 70 ou mais             | ser doador voluntário regular **e** ter avaliação médica favorável válida (12 meses) registrada pelo admin | `AGE_ABOVE_MAX` (não é regular) ou `MEDICAL_CLEARANCE_REQUIRED` (regular, sem avaliação válida) |
 
 **A idade conta no dia da doação.** Ao criar um agendamento, o scheduling envia o dia do agendamento
 (`donationDate`, no horário de Brasília) e o motor confere as regras de idade e a validade da
 avaliação médica nesse dia. Quem tem 69 anos e agenda para depois do aniversário de 70 é avaliado
-com 70; quem tem 15 e agenda para depois dos 16 pode doar. Sem `donationDate` (consulta do próprio
-doador), ou com um dia já passado, vale o dia de hoje. As demais regras (intervalo, limite anual,
-inaptidão temporária) continuam conferidas na data de hoje.
+com 70; quem tem 15 e agenda para depois dos 16 pode doar. Sem `donationDate`, ou com um dia já
+passado, vale o dia de hoje. As demais regras (intervalo, limite anual e inaptidão temporária) também
+são conferidas no dia da doação: agendar para depois do fim de um intervalo ou de uma inaptidão é
+permitido.
 
-A regra dos 60 vale a partir do aniversário de 60 anos (uma versão anterior só a aplicava a partir
-dos 61). "Já doou antes dos 60" é verdadeiro quando o doador declarou isso **ou** quando o sistema
-conhece uma doação dele anterior ao aniversário de 60 anos (`lastDonationAt` ou `donationDates`).
-Uma doação feita depois dos 60 não prova nada sozinha. Como o sistema só guarda a última doação e as
-dos últimos 12 meses, ao registrar uma doação anterior aos 60 (no cadastro ou ao concluir um
-agendamento) o doador passa a ter `donatedBefore60 = true`, e o fato não se perde.
+A primeira doação é aceita até 60 anos, 11 meses e 29 dias (art. 39, § 3º), então a regra vale a partir
+do aniversário de 61 anos e só para quem nunca doou (art. 5º, X). "Já doou" é verdadeiro quando o doador
+declarou isso **ou** quando o sistema conhece uma doação dele (`lastDonationAt` ou `donationDates`), em
+qualquer idade: quem doou pela primeira vez depois dos 61, pela exceção médica do art. 39, § 4º, não está
+mais na primeira doação. Ao informar ou registrar uma doação, o doador passa a ter `hasDonated = true`.
 
 Todos esses motivos são inaptidões **temporárias**: cada um pode mudar por uma declaração do doador,
 pela avaliação médica ou pelo aniversário.
@@ -67,7 +67,7 @@ regra de idade precisa. O cadastro (`POST /auth/register`) pede, conforme a idad
 | Campo                                      | Quando é obrigatório     | Guardado em `donors` como                            |
 | ------------------------------------------ | ------------------------ | ---------------------------------------------------- |
 | `guardianName`, `guardianConsent` (`true`) | menos de 18 anos         | `guardianName` (cifrado), `guardianConsentDeclared`  |
-| `donatedBefore60` (sim/não)                | 60 anos ou mais          | `donatedBefore60`                                    |
+| `hasDonated` (sim/não)                | 61 anos ou mais          | `hasDonated`                                    |
 | `regularDonor` (sim/não)                   | 70 anos ou mais          | `regularDonorDeclared`                               |
 | `lastDonationDate`                         | opcional, qualquer idade | `lastDonationAt`; entra em `donationDates` se for dos últimos 12 meses |
 
@@ -179,7 +179,7 @@ motivo.
 
 `nextEligibilityDate` fica `null` quando o resultado é `PERMANENT_UNFIT` (não há "próxima
 data" possível sem uma intervenção manual do admin) ou quando **algum** motivo não tem data prevista
-para acabar: peso, consentimento do responsável, doação antes dos 60, idade acima do limite,
+para acabar: peso, consentimento do responsável, primeira doação a partir dos 61, idade acima do limite,
 avaliação médica e inaptidão temporária em aberto dependem de uma ação do doador ou do admin. Nesse
 caso, informar a data de outro motivo prometeria ao doador (no perfil e no e-mail de agradecimento)
 uma data em que ele ainda estaria inapto.
@@ -190,7 +190,7 @@ uma data em que ele ainda estaria inapto.
   do termo, avisa o doador e só aceita o check-in do menor depois que a equipe declara ter conferido o
   termo e a cópia do documento do responsável (guardando quem e quando). O documento assinado é apresentado em papel e conferido no
   hemocentro, a cada doação; o sistema não o recebe nem o guarda.
-- Comprovação do histórico de doações declarado (doação antes dos 60, doador regular, última
+- Comprovação do histórico de doações declarado (se já doou alguma vez, doador regular, última
   doação): o sistema confia na declaração do doador.
 - Diferenciação entre doação de sangue total e por aférese (a modelagem atual não distingue tipos
   de doação).

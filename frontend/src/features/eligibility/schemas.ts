@@ -66,7 +66,7 @@ export const updateDeclarationsSchema = z
   .object({
     guardianName: z.string().max(150).optional(),
     guardianConsent: z.boolean().optional(),
-    donatedBefore60: yesNo,
+    hasDonated: yesNo,
     regularDonor: yesNo,
   })
   .superRefine((values, ctx) => {
@@ -77,7 +77,7 @@ export const updateDeclarationsSchema = z
   .transform((values) => ({
     ...(values.guardianName?.trim() && { guardianName: values.guardianName.trim() }),
     ...(values.guardianConsent !== undefined && { guardianConsent: values.guardianConsent }),
-    ...(toBoolean(values.donatedBefore60) !== undefined && { donatedBefore60: toBoolean(values.donatedBefore60) }),
+    ...(toBoolean(values.hasDonated) !== undefined && { hasDonated: toBoolean(values.hasDonated) }),
     ...(toBoolean(values.regularDonor) !== undefined && { regularDonor: toBoolean(values.regularDonor) }),
   }))
 

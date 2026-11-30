@@ -7,7 +7,7 @@ import { DONOR_REPOSITORY, type DonorRepository } from '../ports/donor.repositor
 
 /**
  * [interno] Cria o doador de um usuário recém-cadastrado, com as declarações exigidas para a idade
- * (responsável legal, doação antes dos 60, doador regular) e a última doação informada, se houver.
+ * (responsável legal, se já doou alguma vez, doador regular) e a última doação informada, se houver.
  */
 export class CreateDonorUseCase {
   static readonly inject = [DONOR_REPOSITORY, CLOCK] as const;
@@ -36,7 +36,7 @@ export class CreateDonorUseCase {
             weightKg: dto.weightKg,
             guardianName: dto.guardianName,
             guardianConsent: dto.guardianConsent,
-            donatedBefore60: dto.donatedBefore60,
+            hasDonated: dto.hasDonated,
             regularDonor: dto.regularDonor,
             lastDonationDate: dto.lastDonationDate,
             bloodType: dto.bloodType,

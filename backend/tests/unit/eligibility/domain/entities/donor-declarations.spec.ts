@@ -29,27 +29,28 @@ describe('Donor - declarações no cadastro', () => {
     ).toMatchObject({ guardianName: 'Maria', guardianConsentDeclared: true });
   });
 
-  it('com 60 anos ou mais, precisa responder se doou antes dos 60 (sim ou não)', () => {
-    expect(() => draft({ birthDate: '1965-01-01' })).toThrow(/antes dos 60/);
-    expect(draft({ birthDate: '1965-01-01', donatedBefore60: false })).toMatchObject({
-      donatedBefore60: false,
+  it('com 61 anos ou mais, precisa responder se já doou alguma vez (sim ou não)', () => {
+    expect(() => draft({ birthDate: '1965-01-01' })).toThrow(/já doou sangue alguma vez/);
+    expect(draft({ birthDate: '1965-01-01', hasDonated: false })).toMatchObject({
+      hasDonated: false,
     });
   });
 
   it('com 70 anos ou mais, precisa responder também se é doador regular', () => {
-    expect(() => draft({ birthDate: '1950-01-01', donatedBefore60: true })).toThrow(
+    expect(() => draft({ birthDate: '1950-01-01', hasDonated: true })).toThrow(
       /doador voluntário regular/,
     );
-    expect(
-      draft({ birthDate: '1950-01-01', donatedBefore60: true, regularDonor: true }),
-    ).toMatchObject({ regularDonorDeclared: true, medicalClearanceAt: null });
+    expect(draft({ birthDate: '1950-01-01', hasDonated: true, regularDonor: true })).toMatchObject({
+      regularDonorDeclared: true,
+      medicalClearanceAt: null,
+    });
   });
 
-  it('adulto entre 18 e 59 anos não precisa declarar nada', () => {
-    expect(draft({})).toMatchObject({
+  it('adulto entre 18 e 60 anos não precisa declarar nada', () => {
+    expect(draft({ birthDate: '1965-10-03' })).toMatchObject({
       guardianName: null,
       guardianConsentDeclared: false,
-      donatedBefore60: null,
+      hasDonated: null,
       regularDonorDeclared: false,
     });
   });
@@ -65,13 +66,13 @@ describe('Donor - declarações no cadastro', () => {
     });
   });
 
-  it('uma última doação anterior aos 60 responde "doou antes dos 60", e uma posterior não', () => {
+  it('uma última doação informada responde "já doou", em qualquer idade', () => {
     expect(
-      draft({ birthDate: '1962-01-01', donatedBefore60: false, lastDonationDate: '2020-05-01' }),
-    ).toMatchObject({ donatedBefore60: true });
+      draft({ birthDate: '1962-01-01', hasDonated: false, lastDonationDate: '2020-05-01' }),
+    ).toMatchObject({ hasDonated: true });
     expect(
-      draft({ birthDate: '1962-01-01', donatedBefore60: false, lastDonationDate: '2025-06-10' }),
-    ).toMatchObject({ donatedBefore60: false });
+      draft({ birthDate: '1962-01-01', hasDonated: false, lastDonationDate: '2025-06-10' }),
+    ).toMatchObject({ hasDonated: true });
   });
 
   it('recusa data de nascimento no futuro ou de mais de 120 anos', () => {
@@ -88,8 +89,8 @@ describe('Donor - declarações no cadastro', () => {
 describe('Donor - correção das declarações e avaliação médica', () => {
   it('o doador corrige o que declarou', () => {
     const donor = createTestDonor({ birthDate: '1962-01-01' });
-    donor.updateDeclarations({ donatedBefore60: true });
-    expect(donor.donatedBefore60).toBe(true);
+    donor.updateDeclarations({ hasDonated: true });
+    expect(donor.hasDonated).toBe(true);
   });
 
   it('confirmar o termo exige o nome do responsável', () => {
@@ -98,14 +99,14 @@ describe('Donor - correção das declarações e avaliação médica', () => {
     );
   });
 
-  it('uma doação registrada antes dos 60 fica guardada como "doou antes dos 60"', () => {
+  it('uma doação registrada fica guardada como "já doou", em qualquer idade', () => {
     const young = createTestDonor({ birthDate: '1967-01-01' });
     young.registerDonationCompleted('2026-09-01', '2026-10-02');
-    expect(young.donatedBefore60).toBe(true);
+    expect(young.hasDonated).toBe(true);
 
-    const older = createTestDonor({ birthDate: '1960-01-01', donatedBefore60: null });
+    const older = createTestDonor({ birthDate: '1960-01-01', hasDonated: null });
     older.registerDonationCompleted('2026-09-01', '2026-10-02');
-    expect(older.donatedBefore60).toBeNull();
+    expect(older.hasDonated).toBe(true);
   });
 
   it('a avaliação médica só pode ser registrada a partir dos 70 anos', () => {

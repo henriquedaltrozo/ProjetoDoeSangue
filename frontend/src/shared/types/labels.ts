@@ -43,7 +43,7 @@ export const INELIGIBILITY_REASON_LABEL: Record<IneligibilityReason, string> = {
   AGE_ABOVE_MAX:
     'A partir dos 70 anos, só doadores regulares, após avaliação médica (informe no seu perfil se é doador regular)',
   AGE_ABOVE_MAX_FIRST_DONATION:
-    'De 60 a 69 anos, só pode doar quem já doou antes dos 60 (se você já doou, informe no seu perfil)',
+    'A primeira doação é aceita até 60 anos, 11 meses e 29 dias (se você já doou alguma vez, informe no seu perfil)',
   MAX_ANNUAL_DONATIONS_REACHED: 'Limite de doações nos últimos 12 meses atingido',
   GUARDIAN_CONSENT_REQUIRED:
     'Menores de 18 anos precisam informar o responsável legal e confirmar o termo de consentimento (no seu perfil)',
@@ -83,7 +83,7 @@ export const ADMIN_INELIGIBILITY_REASON_LABEL: Record<IneligibilityReason, strin
   MIN_INTERVAL_NOT_FULFILLED: 'Intervalo mínimo entre doações não cumprido (2 meses para homens, 3 para mulheres)',
   AGE_BELOW_MIN: 'Idade abaixo do mínimo de 16 anos',
   AGE_ABOVE_MAX: 'Tem 70 anos ou mais e não se declarou doador voluntário regular',
-  AGE_ABOVE_MAX_FIRST_DONATION: 'Tem entre 60 e 69 anos e não declarou ter doado antes dos 60',
+  AGE_ABOVE_MAX_FIRST_DONATION: 'Tem entre 61 e 69 anos e não declarou já ter doado',
   MAX_ANNUAL_DONATIONS_REACHED: 'Limite de doações em 12 meses atingido (4 para homens, 3 para mulheres)',
   GUARDIAN_CONSENT_REQUIRED: 'Menor de 18 anos sem responsável legal ou termo de consentimento confirmado',
   MEDICAL_CLEARANCE_REQUIRED: 'Precisa da avaliação médica do hemocentro (70 anos ou mais): pendente ou vencida',

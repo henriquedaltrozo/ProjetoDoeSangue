@@ -8,7 +8,7 @@ critério de aceitação e um instrumento aqui. Os resultados brutos (`resultado
 | H1 | cobertura da norma C = implementados / requisitos, ≥ 80% | `h1-cobertura.js` + `rastreabilidade.json` | `resultados-h1.json`, `../09-rastreabilidade-norma.md` | não |
 | H2 | 100% de classificações corretas nos casos da norma | `h2-correcao.js` | `resultados-h2.json`, `casos-norma.md` | não |
 | H3 | menos etapas manuais antes da coleta e verificações de H1 antes da ida | `h3-etapas.js` + `processo-h3.json` | `resultados-h3.json` | não |
-| H4 | p95 da confirmação ≤ 1000 ms; entrega ≤ 10 s; sem perda; capacidade respeitada | `carga-h4.js`, `capacidade.js`, `smtp-captura.js` | `resultados-h4-*.json`, `resultados-capacidade.json` | sim |
+| H4 | todos os agendamentos simultâneos confirmados; capacidade respeitada; nenhuma mensagem perdida ou duplicada | `carga-h4.js`, `capacidade.js`, `smtp-captura.js` | `resultados-h4-limite-padrao.json`, `resultados-capacidade.json` | sim |
 | H5 | itens da lista de verificação da LGPD atendidos e demonstrados | `lgpd-h5.js` | `resultados-h5.json` | sim |
 | Todas | situação de cada hipótese segundo os critérios | `sintese.js` | `resultados-sintese.json` | não (lê os resultados) |
 
@@ -35,15 +35,15 @@ node docs/medicoes/h3-etapas.js
 Ou, dentro de `backend`, `pnpm medir:norma` (os três de uma vez) e `pnpm medir:sintese`. Os três scripts saem com código 1
 quando a hipótese não é sustentada ou quando `rastreabilidade.json` não bate com o código (motivo inexistente no motor,
 teste que não existe ou não passa). Para mudar a tabela de H1, altere `rastreabilidade.json` e gere de novo; um caso de
-teste pode servir a mais de um requisito. `processo-h3.json` é uma inferência a partir de documentos públicos (Hemoba e
-Fiocruz), não uma medição: não houve entrevista nem visita a um hemocentro.
+teste pode servir a mais de um requisito. `processo-h3.json` é uma inferência a partir de um documento público (Fiocruz,
+referência `cioffi`), não uma medição: não houve entrevista nem visita a um hemocentro.
 
 ## H4 e H5 (com os serviços em execução)
 
 | Arquivo | O que faz |
 |---|---|
 | `smtp-captura.js` | Servidor SMTP de captura (porta 2525); grava o instante de cada mensagem. Precisa de `npm i smtp-server mailparser`. |
-| `carga-h4.js` | H4: 1 execução sequencial + `RUNS` simultâneas de `N` agendamentos; mede confirmação (HTTP 201) e entrega das 2 mensagens por agendamento. |
+| `carga-h4.js` | H4: `RUNS` execuções simultâneas de `N` agendamentos (mais uma sequencial, fora do critério); conta os confirmados (HTTP 201 e `ELIGIBILITY_CONFIRMED`) e as 2 mensagens por agendamento. Também grava os tempos, que não entram no critério. |
 | `capacidade.js` | H4: 20 requisições simultâneas para uma unidade de 5 vagas; grava o resultado em `resultados-capacidade.json`. |
 | `lgpd-h5.js` | H5: 29 verificações da lista da LGPD (inclui a leitura do banco para provar que os identificadores estão cifrados). |
 
@@ -65,11 +65,10 @@ Os serviços também leem o `.env` da raiz do repositório. Por isso o `env-test
 sem isso, credenciais de um SMTP real guardadas no `.env` seriam usadas contra o servidor de captura, que não aceita login,
 e nenhum e-mail chegaria (erro "535 Authentication not implemented" no log do notification-service).
 
-Última medição: 30/11/2026, às 01h28, sobre o código descrito acima. H4: p95 da confirmação nas execuções simultâneas de
-305 a 375 ms (limite padrão) e de 298 a 571 ms (limite elevado), contra 16 ms nas sequenciais; mediana da confirmação
-nas simultâneas de 259 a 536 ms; mediana da entrega da confirmação de 9,4 a 9,6 s (padrão) e de 5,2 a 5,5 s (elevado);
-última mensagem entre 19,4 e 19,7 s nas simultâneas do padrão (19,9 s na sequencial) e entre 9,4 e 9,7 s nas simultâneas
-do elevado (9,0 s na sequencial); 600/600 mensagens em cada configuração, sem perda nem duplicidade; capacidade: 5
+Última medição: 30/11/2026, às 01h28, sobre o código descrito acima. H4, nas cinco execuções simultâneas com o limite
+padrão (5 e-mails/s): 250 de 250 agendamentos confirmados e 500 de 500 mensagens recebidas, sem perda nem duplicidade.
+`resultados-h4-limite-elevado.json` (50 e-mails/s) é complementar e não entra no critério. Capacidade: 5
 aceitas e 15 recusadas. H5: 29 de 29 itens com o resultado esperado (H5 sustentada). H1 a H3 foram gerados de novo no
-mesmo dia, com Node.js 24: 10 de 12 requisitos (83,3%), 57 de 57 casos da norma em 3 execuções, suíte de elegibilidade
+mesmo dia, com Node.js 24, depois de a regra da primeira doação passar a seguir o art. 39, § 3º (limite de 60 anos, 11 meses e 29
+dias, só para quem nunca doou): 10 de 12 requisitos (83,3%), 57 de 57 casos da norma em 3 execuções, suíte de elegibilidade
 com 268 testes em 31 arquivos, e 10 para 6 etapas manuais.

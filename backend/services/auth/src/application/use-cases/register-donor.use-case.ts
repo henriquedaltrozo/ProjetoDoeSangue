@@ -130,7 +130,7 @@ export class RegisterDonorUseCase {
       consentTermVersion: input.consentTermVersion,
       guardianName: input.guardianName,
       guardianConsent: input.guardianConsent,
-      donatedBefore60: input.donatedBefore60,
+      hasDonated: input.hasDonated,
       regularDonor: input.regularDonor,
       lastDonationDate: input.lastDonationDate,
       emailVerified: user.emailVerified,

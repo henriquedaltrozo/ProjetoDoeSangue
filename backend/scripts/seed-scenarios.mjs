@@ -157,7 +157,7 @@ const SCENARIOS = [
     age: 65,
     weightKg: 76,
     bloodType: 'O-',
-    donatedBefore60: true,
+    hasDonated: true,
   },
   {
     id: '60-primeira-vez',
@@ -166,7 +166,7 @@ const SCENARIOS = [
     age: 63,
     weightKg: 68,
     bloodType: 'B-',
-    donatedBefore60: false,
+    hasDonated: false,
   },
   {
     id: '70-nao-regular',
@@ -174,7 +174,7 @@ const SCENARIOS = [
     sex: 'M',
     age: 72,
     weightKg: 74,
-    donatedBefore60: true,
+    hasDonated: true,
     regularDonor: false,
   },
   {
@@ -184,7 +184,7 @@ const SCENARIOS = [
     age: 74,
     weightKg: 66,
     bloodType: 'A+',
-    donatedBefore60: true,
+    hasDonated: true,
     regularDonor: true,
   },
   {
@@ -194,7 +194,7 @@ const SCENARIOS = [
     age: 71,
     weightKg: 79,
     bloodType: 'O+',
-    donatedBefore60: true,
+    hasDonated: true,
     regularDonor: true,
     setup: async ({ donorId, admin }) => {
       await api('POST', `${GATEWAY}/donors/${donorId}/medical-clearance`, { token: await admin() });
@@ -474,7 +474,7 @@ async function ensureDonor(scenario, index, email) {
     ...(scenario.lastDonationDate && { lastDonationDate: scenario.lastDonationDate }),
     ...(scenario.guardianName && { guardianName: scenario.guardianName }),
     ...(scenario.guardianConsent !== undefined && { guardianConsent: scenario.guardianConsent }),
-    ...(scenario.donatedBefore60 !== undefined && { donatedBefore60: scenario.donatedBefore60 }),
+    ...(scenario.hasDonated !== undefined && { hasDonated: scenario.hasDonated }),
     ...(scenario.regularDonor !== undefined && { regularDonor: scenario.regularDonor }),
   };
   try {

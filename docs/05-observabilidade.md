@@ -67,9 +67,9 @@ dedicada, faz `PING`, e sempre desconecta - mesmo padrão defensivo já usado pe
 
 `notification-service` era, até esta mudança, um worker BullMQ puro, bootstrapado via
 `NestFactory.createApplicationContext` (só o container de DI, sem servidor HTTP) - por isso não
-tinha `/health`. Agora sobe um HTTP mínimo (`NestFactory.create` + `app.listen`) só para expor essa
-rota, na porta `NOTIFICATION_SERVICE_PORT` (padrão `3004`); continua sem nenhuma rota de negócio e
-sem ser alcançável pelo gateway.
+tinha `/health`. Agora sobe um HTTP mínimo (`NestFactory.create` + `app.listen`) para expor essa
+rota, na porta `NOTIFICATION_SERVICE_PORT` (padrão `3004`). Pelo gateway
+(prefixo `/notifications`), atende só o acompanhamento dos e-mails pelo admin e o webhook do provedor.
 
 ## 3. Logs estruturados
 

@@ -9,7 +9,6 @@ import {
   MAX_PLAUSIBLE_WEIGHT_KG,
   MIN_PLAUSIBLE_WEIGHT_KG,
 } from '../rules/eligibility-rules.constants';
-import { isBeforeSixty } from '../services/age-rules';
 import { calculateAge, toDateISO } from '../services/dates';
 import {
   appendDonation,
@@ -48,8 +47,8 @@ export interface DonorProps {
   guardianName?: string | null;
   /** Menor de 18 anos: confirmou que apresentará o termo de consentimento assinado. */
   guardianConsentDeclared?: boolean;
-  /** 60 anos ou mais: declarou ter doado antes dos 60 (null = não respondeu). */
-  donatedBefore60?: boolean | null;
+  /** 61 anos ou mais: declarou se já doou alguma vez (null = não respondeu). */
+  hasDonated?: boolean | null;
   /** 70 anos ou mais: declarou ser doador voluntário regular. */
   regularDonorDeclared?: boolean;
   /** Data (AAAA-MM-DD) em que um admin registrou a avaliação médica favorável (70 anos ou mais). */
@@ -96,7 +95,7 @@ export interface DonorRegistrationData {
   weightKg: number;
   guardianName?: string;
   guardianConsent?: boolean;
-  donatedBefore60?: boolean;
+  hasDonated?: boolean;
   regularDonor?: boolean;
   /** AAAA-MM-DD da última doação, para quem já doou (inclusive fora deste sistema). */
   lastDonationDate?: string;
@@ -114,7 +113,7 @@ export interface DonorRegistrationData {
 export interface DonorDeclarationsData {
   guardianName?: string;
   guardianConsent?: boolean;
-  donatedBefore60?: boolean;
+  hasDonated?: boolean;
   regularDonor?: boolean;
 }
 
@@ -165,7 +164,7 @@ export class Donor {
   readonly updatedAt: Date;
   readonly guardianName: string | null;
   readonly guardianConsentDeclared: boolean;
-  readonly donatedBefore60: boolean | null;
+  readonly hasDonated: boolean | null;
   readonly regularDonorDeclared: boolean;
   readonly medicalClearanceAt: string | null;
   readonly medicalClearanceBy: string | null;
@@ -197,7 +196,7 @@ export class Donor {
     this.updatedAt = props.updatedAt;
     this.guardianName = props.guardianName ?? null;
     this.guardianConsentDeclared = props.guardianConsentDeclared ?? false;
-    this.donatedBefore60 = props.donatedBefore60 ?? null;
+    this.hasDonated = props.hasDonated ?? null;
     this.regularDonorDeclared = props.regularDonorDeclared ?? false;
     this.medicalClearanceAt = props.medicalClearanceAt ?? null;
     this.medicalClearanceBy = props.medicalClearanceBy ?? null;
@@ -257,10 +256,7 @@ export class Donor {
       active: true,
       guardianName: data.guardianName?.trim() || null,
       guardianConsentDeclared: data.guardianConsent ?? false,
-      donatedBefore60:
-        lastDonation && isBeforeSixty(data.birthDate, lastDonation)
-          ? true
-          : (data.donatedBefore60 ?? null),
+      hasDonated: lastDonation ? true : (data.hasDonated ?? null),
       regularDonorDeclared: data.regularDonor ?? false,
       medicalClearanceAt: null,
       medicalClearanceBy: null,
@@ -283,7 +279,7 @@ export class Donor {
   }
 
   /**
-   * O doador corrige o que declarou (ex.: completou 60 anos e informa que já doou antes). Deixar de
+   * O doador corrige o que declarou (ex.: completou 61 anos e informa que já doou). Deixar de
    * se declarar doador regular desfaz a avaliação médica, que só vale para doadores regulares.
    */
   updateDeclarations(data: DonorDeclarationsData): void {
@@ -298,7 +294,7 @@ export class Donor {
     this.mutate({
       guardianName,
       guardianConsentDeclared: guardianConsent,
-      ...(data.donatedBefore60 !== undefined && { donatedBefore60: data.donatedBefore60 }),
+      ...(data.hasDonated !== undefined && { hasDonated: data.hasDonated }),
       regularDonorDeclared: regularDonor,
       ...(!regularDonor && { medicalClearanceAt: null, medicalClearanceBy: null }),
     });
@@ -395,9 +391,6 @@ export class Donor {
       ...(data.bloodType !== undefined && { bloodType: data.bloodType }),
       ...(data.receiveAlerts !== undefined && { receiveAlerts: data.receiveAlerts }),
       ...(birthDateChanged && { medicalClearanceAt: null, medicalClearanceBy: null }),
-      ...(birthDateChanged &&
-        this.lastDonationAt &&
-        isBeforeSixty(birthDate, this.lastDonationAt) && { donatedBefore60: true }),
     });
     if (lastDonation !== undefined) {
       this.registerDonationCompleted(lastDonation, todayISO);
@@ -438,7 +431,7 @@ export class Donor {
     this.mutate({
       lastDonationAt: nextLastDonation ?? this.lastDonationAt,
       donationDates: history,
-      ...(this.birthDate && isBeforeSixty(this.birthDate, date) && { donatedBefore60: true }),
+      hasDonated: true,
     });
     return true;
   }
@@ -491,7 +484,7 @@ function validateBirthDate(birthDate: string, now: Date): void {
 
 /**
  * O que o cadastro exige conforme a idade: menor de 18 informa o responsável e confirma o termo; quem
- * tem 60 anos ou mais responde se doou antes dos 60; quem tem 70 ou mais responde se é doador regular.
+ * tem 61 anos ou mais responde se já doou alguma vez; quem tem 70 ou mais responde se é doador regular.
  */
 function requireDeclarationsForAge(data: DonorRegistrationData, age: number): void {
   if (age < ADULT_AGE_YEARS && (!data.guardianName?.trim() || data.guardianConsent !== true)) {
@@ -499,8 +492,8 @@ function requireDeclarationsForAge(data: DonorRegistrationData, age: number): vo
       'Menores de 18 anos precisam informar o responsável legal e confirmar que apresentarão o termo de consentimento assinado por ele e a cópia do documento dele.',
     );
   }
-  if (age >= MAX_AGE_FIRST_DONATION_YEARS && typeof data.donatedBefore60 !== 'boolean') {
-    throw new InvalidValueError('Informe se você já doou sangue antes dos 60 anos.');
+  if (age >= MAX_AGE_FIRST_DONATION_YEARS && typeof data.hasDonated !== 'boolean') {
+    throw new InvalidValueError('Informe se você já doou sangue alguma vez.');
   }
   if (age > MAX_AGE_YEARS && typeof data.regularDonor !== 'boolean') {
     throw new InvalidValueError('Informe se você é doador voluntário regular.');

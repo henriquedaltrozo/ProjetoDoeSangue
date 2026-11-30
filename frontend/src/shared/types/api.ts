@@ -82,7 +82,7 @@ export interface DonorResponseDto {
   /** Declarações do doador (o sistema não tem o histórico de doações de fora dele). */
   guardianName: string | null
   guardianConsentDeclared: boolean
-  donatedBefore60: boolean | null
+  hasDonated: boolean | null
   regularDonorDeclared: boolean
   /** Avaliação médica favorável registrada por um admin (70 anos ou mais). */
   medicalClearanceAt: string | null

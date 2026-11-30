@@ -14,6 +14,7 @@ import { ConsentTermAndLegalBasis1763200000000 } from './1763200000000-consent-t
 import { EncryptDonorIdentity1763100000000 } from './1763100000000-encrypt-donor-identity';
 import { EncryptHealthData1763300000000 } from './1763300000000-encrypt-health-data';
 import { EraseBirthDate1763500000000 } from './1763500000000-erase-birth-date';
+import { RenameHasDonated1763600000000 } from './1763600000000-rename-has-donated';
 
 export const MIGRATIONS = [
   InitialSchema1759400000000,
@@ -32,4 +33,5 @@ export const MIGRATIONS = [
   ConsentTermAndLegalBasis1763200000000,
   EncryptHealthData1763300000000,
   EraseBirthDate1763500000000,
+  RenameHasDonated1763600000000,
 ];

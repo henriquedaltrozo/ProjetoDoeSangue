@@ -125,7 +125,7 @@ export function AdminDonorDetailPage() {
                 }
               />
             )}
-            {required.donatedBefore60 && <DataRow label="Doou antes dos 60" value={yesNo(d.donatedBefore60)} />}
+            {required.hasDonated && <DataRow label="Já doou alguma vez" value={yesNo(d.hasDonated)} />}
             {required.regularDonor && <DataRow label="Doador regular" value={yesNo(d.regularDonorDeclared)} />}
           </Card>
 

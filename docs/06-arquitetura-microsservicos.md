@@ -7,11 +7,11 @@ cada serviço é construído, testado, empacotado e implantado sozinho.
 
 | Serviço      | Responsabilidade                          | Banco             | Fala com                              |
 | ------------ | ----------------------------------------- | ----------------- | ------------------------------------- |
-| gateway      | proxy reverso, única porta pública        | -                 | auth, eligibility, scheduling (HTTP)  |
-| auth         | usuários, login, JWT                      | `auth_db`         | eligibility (HTTP interno), fila      |
-| eligibility  | doadores, regras de elegibilidade         | `eligibility_db`  | -                                     |
-| scheduling   | unidades, campanhas, agendamentos, outbox | `scheduling_db`   | eligibility (HTTP), fila              |
-| notification | worker de e-mails (BullMQ)                | `notification_db` | consome a fila `notifications`        |
+| gateway      | proxy reverso, única porta pública        | -                 | auth, eligibility, scheduling, notification (HTTP) |
+| auth         | usuários, login, JWT, outbox de avisos    | `auth_db`         | eligibility, scheduling (HTTP interno), fila |
+| eligibility  | doadores, regras de elegibilidade         | `eligibility_db`  | scheduling (HTTP interno), fila       |
+| scheduling   | unidades, campanhas, agendamentos, outbox | `scheduling_db`   | eligibility (HTTP interno), fila      |
+| notification | worker de e-mails (BullMQ)                | `notification_db` | consome a fila `notifications`, SMTP  |
 
 ## 2. Regras de isolamento
 
