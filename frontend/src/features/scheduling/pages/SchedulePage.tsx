@@ -80,6 +80,10 @@ export function SchedulePage() {
   const availability = useAvailability(effectiveUnitId || undefined, effectiveDate || undefined)
   const dateCheck = useEligibilityCheck(user?.donorId, effectiveDate || undefined)
   const notEligibleOnDate = dateCheck.data !== undefined && dateCheck.data.result !== 'ELIGIBLE'
+  const eligibleOnDate = dateCheck.data?.result === 'ELIGIBLE'
+  const showDateStatus = notEligibleOnDate
+    ? !notEligible || Boolean(eligibleFrom)
+    : eligibleOnDate && notEligible && !eligibleFrom
 
   const selectedUnit = activeUnits.find((u) => u.id === effectiveUnitId)
   const slots = effectiveDate
@@ -143,8 +147,10 @@ export function SchedulePage() {
       ) : (
         <>
           {user?.donorId && (
-            <div className="mb-4">
-              <EligibilityStatusCard donorId={user.donorId} donationDate={effectiveDate || undefined} />
+            <div className="mb-4 flex flex-col gap-3">
+              <EligibilityStatusCard donorId={user.donorId} />
+              {/* A da data escolhida só aparece quando muda a resposta que a de hoje já dá. */}
+              {showDateStatus && <EligibilityStatusCard donorId={user.donorId} donationDate={effectiveDate} />}
             </div>
           )}
 

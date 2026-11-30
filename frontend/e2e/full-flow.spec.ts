@@ -132,7 +132,7 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
 
   await test.step('doador agenda uma doação e depois cancela com um motivo', async () => {
     await page.goto('/schedule')
-    await expect(page.getByText(/^Você pode doar em \d{2}\/\d{2}\/\d{4}$/)).toBeVisible()
+    await expect(page.getByText('Você pode doar hoje')).toBeVisible()
     await scheduleDonation(page, unitName, 1, '09:00')
     await expect(page).toHaveURL(/\/appointments$/)
     await expect(page.getByText('Elegibilidade confirmada').first()).toBeVisible()
