@@ -13,9 +13,7 @@ export const updateProfileSchema = z
   .object({
     completeName: z.string().trim().min(3, 'Informe seu nome completo.').max(150),
     email: z.string().trim().pipe(z.email('Informe um e-mail válido.')),
-    // Pedida só quando o e-mail muda (a tela mostra o campo nesse caso).
     currentPassword: z.string().optional(),
-    // Com ou sem pontuação (a tela aplica a máscara); sai só com os dígitos.
     cpf: z
       .string()
       .transform(onlyDigits)
@@ -34,7 +32,6 @@ export const updateProfileSchema = z
         'Data de nascimento inválida: confira o ano digitado.',
       ),
     sex: z.enum(SEXES, 'Selecione o sexo.'),
-    // DDD + número (10 dígitos, ou 11 no celular); em branco apaga. Sai só com os dígitos.
     phone: z
       .string()
       .transform(onlyDigits)
@@ -78,24 +75,17 @@ export const updateDeclarationsSchema = z
     }
   })
   .transform((values) => ({
-    // Nome em branco não é enviado: o backend exige ao menos 3 caracteres quando o campo vem.
     ...(values.guardianName?.trim() && { guardianName: values.guardianName.trim() }),
     ...(values.guardianConsent !== undefined && { guardianConsent: values.guardianConsent }),
     ...(toBoolean(values.donatedBefore60) !== undefined && { donatedBefore60: toBoolean(values.donatedBefore60) }),
     ...(toBoolean(values.regularDonor) !== undefined && { regularDonor: toBoolean(values.regularDonor) }),
   }))
 
-// --- [admin] ---
-
 export const registerUnfitnessSchema = z
   .object({
     reason: z.string().min(3, 'Descreva o motivo.').max(255),
     category: z.enum(UNFITNESS_CATEGORIES),
     startDate: z.string().min(1, 'Informe a data de início.'),
-    // Importante: o literal('') vem ANTES de string().optional() no `.or()` -
-    // caso contrário o campo em branco (comum: "fim previsto" não preenchido)
-    // seria enviado como '' e rejeitado pelo backend (@IsDateString não aceita
-    // string vazia) em vez de omitido.
     expectedEndDate: z
       .literal('')
       .transform(() => undefined)

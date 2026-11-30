@@ -14,7 +14,6 @@ export function EmailVerificationBanner() {
 
   if (user?.role !== 'donor') return null
   const pending = user.pendingEmail ?? null
-  // `=== false`: uma sessão salva antes deste campo existir não mostra o aviso à toa.
   if (!pending && user.emailVerified !== false) return null
 
   return (

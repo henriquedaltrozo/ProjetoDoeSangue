@@ -19,7 +19,6 @@ export function AdminsPage() {
   const reactivate = useReactivateAdmin()
 
   const managementError = deactivate.error ?? reactivate.error
-  // Admin cuja desativação está sendo confirmada (a pergunta aparece embaixo do cartão dele).
   const [askingId, setAskingId] = useState<string | null>(null)
 
   return (

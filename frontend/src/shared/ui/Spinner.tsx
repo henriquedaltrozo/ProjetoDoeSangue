@@ -1,6 +1,5 @@
 export function Spinner({ label = 'Carregando...' }: { label?: string }) {
   return (
-    // role="status": leitores de tela anunciam o "Carregando..." sem tirar o foco do usuário.
     <div role="status" className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500">
       <span
         aria-hidden="true"

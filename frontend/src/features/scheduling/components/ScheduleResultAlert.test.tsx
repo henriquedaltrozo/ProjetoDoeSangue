@@ -15,6 +15,7 @@ const baseAppointment: AppointmentCreatedDto = {
   cancellationReason: null,
   confirmedAt: null,
   checkinAt: null,
+  guardianConsentCheckedAt: null,
   completedAt: null,
   createdAt: '2026-10-29T12:00:00.000Z',
   updatedAt: '2026-10-29T12:00:00.000Z',
@@ -63,6 +64,10 @@ describe('ScheduleResultAlert', () => {
       />,
     )
     expect(screen.getByText(/termo de consentimento assinado pelo seu responsável/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /modelo do termo/ })).toHaveAttribute(
+      'href',
+      '/documentos/termo-consentimento-menor.pdf',
+    )
   })
 
   it('mostra os motivos e a próxima data de um doador inapto', () => {

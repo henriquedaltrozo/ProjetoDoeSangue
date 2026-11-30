@@ -1,5 +1,6 @@
 import { http } from '@/shared/api/http'
 import type {
+  AdminAppointmentDto,
   AppointmentCreatedDto,
   AppointmentDto,
   AppointmentStatus,
@@ -54,21 +55,26 @@ export async function confirmAttendanceByToken(token: string): Promise<Attendanc
   return data
 }
 
-// --- Operações administrativas do scheduling-service ---
-
 export interface ListAppointmentsFilter {
   status?: AppointmentStatus
   collectionUnitId?: string
+  donorId?: string
   date?: string
 }
 
-export async function listAppointments(filter: ListAppointmentsFilter): Promise<AppointmentDto[]> {
-  const { data } = await http.get<AppointmentDto[]>('/appointments', { params: filter })
+export async function listAppointments(filter: ListAppointmentsFilter): Promise<AdminAppointmentDto[]> {
+  const { data } = await http.get<AdminAppointmentDto[]>('/appointments', { params: filter })
   return data
 }
 
-export async function checkin(id: string): Promise<AppointmentDto> {
-  const { data } = await http.post<AppointmentDto>(`/appointments/${id}/checkin`)
+export interface CheckinPayload {
+  id: string
+  /** Menor de 18 anos: a equipe conferiu o termo assinado pelo responsável, apresentado na unidade. */
+  guardianConsentChecked?: boolean
+}
+
+export async function checkin({ id, guardianConsentChecked = false }: CheckinPayload): Promise<AdminAppointmentDto> {
+  const { data } = await http.post<AdminAppointmentDto>(`/appointments/${id}/checkin`, { guardianConsentChecked })
   return data
 }
 

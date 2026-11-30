@@ -4,6 +4,7 @@ import { DataRow } from '@/features/eligibility/components/DataRow'
 import { EligibilityStatusCard } from '@/features/eligibility/components/EligibilityStatusCard'
 import { PermanentUnfitnessCard } from '@/features/eligibility/components/PermanentUnfitnessCard'
 import { TemporaryUnfitnessForm } from '@/features/eligibility/components/TemporaryUnfitnessForm'
+import { UnfitOpenAppointmentAlert } from '@/features/eligibility/components/UnfitOpenAppointmentAlert'
 import {
   useDeleteUnfitness,
   useDonor,
@@ -32,7 +33,6 @@ import { Spinner } from '@/shared/ui/Spinner'
  */
 function BackButton() {
   const navigate = useNavigate()
-  // "default" é a chave da primeira entrada do histórico: não há tela anterior dentro do app.
   const hasPreviousPage = useLocation().key !== 'default'
   return (
     <button
@@ -53,7 +53,6 @@ export function AdminDonorDetailPage() {
   const unfitness = useDonorUnfitness(donorId)
   const [showAudit, setShowAudit] = useState(false)
   const [showUnfitnessForm, setShowUnfitnessForm] = useState(false)
-  // Inaptidão cuja exclusão está sendo confirmada (a pergunta aparece embaixo dela, na largura toda).
   const [askingDeleteId, setAskingDeleteId] = useState<string | null>(null)
   const [unfitnessRegistered, setUnfitnessRegistered] = useState(false)
   const audit = useDonorAudit(donorId, showAudit)
@@ -74,6 +73,7 @@ export function AdminDonorDetailPage() {
   }
 
   const d = donor.data
+  const deleted = d.active === false
   const required = declarationsForAge(ageFromBirthDate(d.birthDate))
   const today = businessDate()
   const clearanceExpired = d.medicalClearanceValidUntil !== null && d.medicalClearanceValidUntil < today
@@ -86,7 +86,18 @@ export function AdminDonorDetailPage() {
         <PageTitle className="">{d.completeName}</PageTitle>
       </div>
 
-      <EligibilityStatusCard donorId={donorId} audience="admin" />
+      {deleted ? (
+        <Alert variant="warning" title="Conta excluída">
+          <p>
+            O titular excluiu a conta: os dados que o identificavam foram apagados e o cadastro não pode ser alterado.
+          </p>
+        </Alert>
+      ) : (
+        <>
+          <EligibilityStatusCard donorId={donorId} audience="admin" />
+          <UnfitOpenAppointmentAlert donorId={donorId} />
+        </>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Esquerda: quem é o doador (e a avaliação médica, quando a idade pede). */}
@@ -94,7 +105,10 @@ export function AdminDonorDetailPage() {
           <Card>
             <h2 className="mb-3 text-lg font-semibold text-slate-900">Dados do doador</h2>
             <DataRow label="CPF" value={formatCpf(d.cpf)} />
-            <DataRow label="Data de nascimento" value={formatBirthDateWithAge(d.birthDate)} />
+            <DataRow
+              label="Data de nascimento"
+              value={d.birthDate ? formatBirthDateWithAge(d.birthDate) : 'Removida (conta excluída)'}
+            />
             <DataRow label="Sexo" value={SEX_LABEL[d.sex]} />
             <DataRow label="Telefone" value={d.phone ? formatPhone(d.phone) : 'Não informado'} />
             <DataRow label="E-mail" value={d.email} />
@@ -163,7 +177,7 @@ export function AdminDonorDetailPage() {
           <Card>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-semibold text-slate-900">Inaptidões temporárias</h2>
-              {!showUnfitnessForm && (
+              {!showUnfitnessForm && !deleted && (
                 <Button
                   variant="secondary"
                   onClick={() => {
@@ -226,7 +240,7 @@ export function AdminDonorDetailPage() {
                         </p>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-start gap-2">
+                    <div className={deleted ? 'hidden' : 'flex flex-wrap items-start gap-2'}>
                       {/* Só uma inaptidão em vigor pode ser encerrada (o backend recusa as terminadas e as futuras). */}
                       {!i.actualEndDate && isUnfitnessActive(i, today) && (
                         <Button
@@ -268,7 +282,7 @@ export function AdminDonorDetailPage() {
             </ul>
           </Card>
 
-          <PermanentUnfitnessCard donor={d} />
+          {!deleted && <PermanentUnfitnessCard donor={d} />}
         </div>
       </div>
 

@@ -8,6 +8,12 @@ import type { DonorResponseDto } from '@/shared/types'
 import { AdminDonorDetailPage } from './AdminDonorDetailPage'
 
 vi.mock('@/features/eligibility/api/eligibility.api')
+const scheduling = vi.hoisted(() => ({ open: undefined as unknown, cancel: vi.fn() }))
+vi.mock('@/features/scheduling', () => ({
+  myAppointments: vi.fn(),
+  useDonorOpenAppointment: () => scheduling.open,
+  useStaffCancel: () => ({ mutate: scheduling.cancel, isPending: false, error: null }),
+}))
 
 const donor = {
   id: 'donor-1',
@@ -61,5 +67,52 @@ describe('AdminDonorDetailPage - botão Voltar', () => {
     await userEvent.click(await screen.findByRole('button', { name: '← Voltar' }))
 
     expect(screen.getByText('Lista de doadores')).toBeInTheDocument()
+  })
+})
+
+describe('AdminDonorDetailPage - agendamento em aberto e conta excluída', () => {
+  const check = (result: 'ELIGIBLE' | 'PERMANENT_UNFIT') =>
+    vi.mocked(eligibilityApi.assessNow).mockResolvedValue({
+      donorId: 'donor-1',
+      result,
+      reasons: [],
+      notices: [],
+      nextEligibilityDate: null,
+    } as never)
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    scheduling.open = { id: 'appointment-1', status: 'CONFIRMED', dateTime: '2026-12-15T13:00:00.000Z' }
+    vi.mocked(eligibilityApi.findDonor).mockResolvedValue({ ...donor, active: true })
+    vi.mocked(eligibilityApi.listUnfitness).mockResolvedValue([])
+  })
+
+  it('inapto no dia do agendamento: avisa e cancela depois de confirmar', async () => {
+    check('PERMANENT_UNFIT')
+    renderPage(['/admin/donors/donor-1'])
+
+    expect(await screen.findByText(/Agendamento em aberto num dia/)).toBeInTheDocument()
+    expect(eligibilityApi.assessNow).toHaveBeenCalledWith('donor-1', '2026-12-15')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar agendamento' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar cancelamento' }))
+    expect(scheduling.cancel).toHaveBeenCalledWith('appointment-1')
+  })
+
+  it('apto no dia do agendamento: não avisa', async () => {
+    check('ELIGIBLE')
+    renderPage(['/admin/donors/donor-1'])
+
+    expect(await screen.findByText('Pode doar hoje')).toBeInTheDocument()
+    expect(screen.queryByText(/Agendamento em aberto num dia/)).not.toBeInTheDocument()
+  })
+
+  it('conta excluída: mostra o aviso, não avalia e não oferece ações', async () => {
+    vi.mocked(eligibilityApi.findDonor).mockResolvedValue({ ...donor, active: false, birthDate: '' })
+    renderPage(['/admin/donors/donor-1'])
+
+    expect(await screen.findByText('Conta excluída')).toBeInTheDocument()
+    expect(screen.getByText('Removida (conta excluída)')).toBeInTheDocument()
+    expect(eligibilityApi.assessNow).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Registrar inaptidão' })).not.toBeInTheDocument()
   })
 })

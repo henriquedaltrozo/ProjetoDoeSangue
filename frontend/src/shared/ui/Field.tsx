@@ -92,7 +92,6 @@ export function InputField({
         {...ariaProps}
         {...rest}
         onChange={(event) => {
-          // Aplica a máscara antes de avisar o formulário, que lê o valor já formatado.
           if (mask) event.target.value = mask(event.target.value)
           onChange?.(event)
         }}

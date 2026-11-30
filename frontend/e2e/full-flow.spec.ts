@@ -33,9 +33,6 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
 
   const consoleErrors: string[] = []
   page.on('console', (msg) => {
-    // O access token vive só em memória: depois de um page.goto (recarga), a primeira chamada leva 401
-    // e a sessão é renovada pelo cookie, como previsto. Esses 401 de rede não são erros da tela; os
-    // de logout/refresh, que seriam, são conferidos à parte (sessionErrors).
     if (msg.type() === 'error' && !/status of 401/.test(msg.text())) consoleErrors.push(msg.text())
   })
   const sessionErrors: string[] = []
@@ -102,7 +99,6 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
     await page.getByLabel(/Concordo com o uso dos meus dados de saúde/).check()
     await page.click('button[type=submit]')
     await expect(page).toHaveURL(/\/appointments$/)
-    // Até confirmar o e-mail, o doador não agenda: o aviso fica no topo das telas.
     await expect(page.getByText('Confirme o seu e-mail', { exact: true })).toBeVisible()
   })
 
@@ -129,7 +125,6 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
     await page.getByLabel('Tipo sanguíneo', { exact: true }).selectOption('O-')
     await page.click('button:has-text("Salvar alterações")')
     await expect(page.getByText('Dados atualizados com sucesso.')).toBeVisible()
-    // Recarrega e confere que persistiu (não é só otimismo do formulário).
     await page.reload()
     await expect(page.getByText('(11) 98888-7777')).toBeVisible()
     await expect(page.getByText('66 kg')).toBeVisible()
@@ -137,8 +132,7 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
 
   await test.step('doador agenda uma doação e depois cancela com um motivo', async () => {
     await page.goto('/schedule')
-    // A situação para doar aparece no topo de "Agendar doação".
-    await expect(page.getByText('Você pode doar hoje')).toBeVisible()
+    await expect(page.getByText(/^Você pode doar em \d{2}\/\d{2}\/\d{4}$/)).toBeVisible()
     await scheduleDonation(page, unitName, 1, '09:00')
     await expect(page).toHaveURL(/\/appointments$/)
     await expect(page.getByText('Elegibilidade confirmada').first()).toBeVisible()
@@ -147,7 +141,6 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
     await page.getByRole('button', { name: 'Cancelar' }).click()
     await page.getByLabel('Motivo (opcional)').fill('Imprevisto de última hora')
     await page.getByRole('button', { name: 'Confirmar cancelamento' }).click()
-    // O cancelado vai para o histórico, que fica recolhido.
     await page.getByRole('button', { name: /Ver histórico/ }).click()
     await expect(page.getByText('Cancelado', { exact: true })).toBeVisible()
     await expect(page.getByText('Imprevisto de última hora')).toBeVisible()
@@ -155,8 +148,6 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
   })
 
   await test.step('doador agenda de novo, para hoje (o admin fará o check-in)', async () => {
-    // Só um agendamento em aberto por vez: com o anterior cancelado, dá para agendar outro. Hoje, no
-    // primeiro horário que ainda não passou, porque o check-in só é aceito no dia do agendamento.
     await page.goto('/schedule')
     await scheduleDonation(page, unitName, 0)
     await expect(page).toHaveURL(/\/appointments$/)
@@ -177,7 +168,6 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
     await expect(page.getByText(`o e-mail da sua conta agora é ${donorNewEmail}`)).toBeVisible()
     await page.getByRole('link', { name: 'Continuar' }).click()
     await expect(page.getByText('Confirme o seu novo e-mail', { exact: true })).toHaveCount(0)
-    // O endereço antigo recebe o aviso de segurança da troca.
     await waitForEmail(donorEmail, 'O e-mail da sua conta foi alterado')
   })
 
@@ -193,7 +183,6 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
     await page.getByRole('button', { name: 'Redefinir senha' }).click()
     await expect(page.getByText('Senha redefinida com sucesso.')).toBeVisible()
     await waitForEmail(donorNewEmail, 'Sua senha foi alterada')
-    // Entra com o e-mail e a senha novos.
     await login(page, donorNewEmail, donorNewPassword)
   })
 
@@ -216,7 +205,6 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
     await expect(page.getByText('Campanha cadastrada com sucesso.')).toBeVisible()
 
     const alert = await waitForEmail(donorNewEmail, `Campanha urgente: ${urgentName}`)
-    // Descadastro de um clique, para os provedores que mostram o botão "cancelar inscrição".
     expect(alert.headers['List-Unsubscribe']?.[0]).toContain('/unsubscribe')
     await page.goto(pathOf(linkIn(alert, '/unsubscribe')))
     await page.getByRole('button', { name: 'Não quero mais receber esses avisos' }).click()
@@ -225,7 +213,6 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
 
   await test.step('admin vê os envios na tela E-mails', async () => {
     await page.goto('/admin/notifications')
-    // O destinatário aparece mascarado (do***@example.com); o assunto identifica o envio.
     await expect(page.getByText(`Campanha urgente: ${urgentName}`)).toBeVisible()
   })
 
@@ -248,15 +235,11 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
   })
 
   await test.step('admin registra uma inaptidão temporária no perfil do doador', async () => {
-    // O formulário fica escondido até clicar; o cartão da inaptidão permanente também tem um "Motivo",
-    // então os campos são buscados dentro do formulário da temporária.
-    // Há um "Registrar inaptidão" em cada cartão: o da temporária é o do cartão "Inaptidões temporárias".
     await page
       .locator('.rounded-xl', { has: page.getByRole('heading', { name: 'Inaptidões temporárias' }) })
       .getByRole('button', { name: 'Registrar inaptidão', exact: true })
       .click()
     const form = page.locator('form', { has: page.getByLabel('Categoria', { exact: true }) })
-    // Escolher o motivo da lista já preenche a categoria (Comportamental) e o fim previsto (12 meses).
     await form
       .getByLabel('Motivo', { exact: true })
       .selectOption({ label: 'Tatuagem, maquiagem definitiva ou piercing' })
@@ -268,14 +251,8 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
 
   await test.step('admin desativa e depois reativa a unidade de coleta', async () => {
     await page.goto('/admin/units')
-    // `.rounded-xl` é a classe do componente <Card> - usamos ela em vez de
-    // "div" genérico porque um <div>{hasText} qualquer casa com vários
-    // ancestrais (layout, coluna, lista) e também com a div interna que só
-    // envolve o texto (sem o botão); `.last()` nesse caso pegava essa div
-    // interna, que não contém o botão "Desativar" como descendente.
     const unitCard = page.locator('.rounded-xl', { hasText: unitName })
     await unitCard.getByRole('button', { name: 'Desativar' }).click()
-    // Desativar cancela os agendamentos futuros da unidade, então a tela pede confirmação.
     await unitCard.getByRole('button', { name: 'Confirmar desativação' }).click()
     await expect(page.getByText(unitName)).not.toBeVisible()
 
@@ -290,14 +267,10 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
     await page.goto('/admin/campaigns')
     const campaignCard = page.locator('.rounded-xl', { hasText: campaignName })
     await campaignCard.getByRole('button', { name: 'Desativar' }).click()
-    // Desativar campanha não tem volta, então a tela pede confirmação.
     await campaignCard.getByRole('button', { name: 'Confirmar desativação' }).click()
     await expect(page.getByText(campaignName)).not.toBeVisible()
   })
 
-  // Regressão: um bug real (401 no logout por limpar o token antes da
-  // requisição sair) só apareceu aqui, via esse listener - não em testes
-  // unitários nem no `tsc`. Mantemos a checagem para não reintroduzi-lo.
   expect(consoleErrors, `Erros inesperados no console: ${consoleErrors.join('; ')}`).toEqual([])
   expect(sessionErrors, `401 inesperado na sessão: ${sessionErrors.join('; ')}`).toEqual([])
 })
@@ -329,7 +302,6 @@ async function logout(page: Page): Promise<void> {
  * horário informado ou, sem ele, no primeiro horário disponível.
  */
 async function scheduleDonation(page: Page, unitName: string, days: number, time?: string): Promise<void> {
-  // Espera as unidades carregarem no <select> antes de escolher uma.
   await expect(page.getByRole('option', { name: `${unitName} - São Paulo/SP` })).toBeAttached()
   await page.getByLabel('Unidade de coleta', { exact: true }).selectOption({ label: `${unitName} - São Paulo/SP` })
   const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(

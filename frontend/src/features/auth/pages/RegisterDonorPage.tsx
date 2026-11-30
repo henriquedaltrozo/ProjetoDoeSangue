@@ -5,14 +5,16 @@ import type { z } from 'zod'
 import { useRegisterDonor } from '@/features/auth/hooks/useAuth'
 import { registerDonorSchema } from '@/features/auth/schemas'
 import { ageFromBirthDate, declarationsForAge } from '@/shared/lib/age'
-import { businessDate } from '@/shared/lib/format'
+import { CONSENT_TERM_VERSION } from '@/shared/lib/consent'
+import { businessDate, formatDate } from '@/shared/lib/format'
 import { maskCpf, maskPhone } from '@/shared/lib/masks'
 import { usePageTitle } from '@/shared/lib/usePageTitle'
-import { BLOOD_TYPES, SEX_LABEL, SEXES } from '@/shared/types'
+import { BLOOD_TYPES, REGULAR_DONOR_HINT, SEX_LABEL, SEXES } from '@/shared/types'
 import { AuthPageLayout } from '@/shared/ui/AuthPageLayout'
 import { Button } from '@/shared/ui/Button'
 import { ErrorAlert } from '@/shared/ui/ErrorAlert'
 import { InputField, SelectField } from '@/shared/ui/Field'
+import { GuardianTermLink } from '@/shared/ui/GuardianTermLink'
 
 type FormInput = z.input<typeof registerDonorSchema>
 type FormOutput = z.output<typeof registerDonorSchema>
@@ -26,7 +28,6 @@ export function RegisterDonorPage() {
     watch,
     formState: { errors },
   } = useForm<FormInput, unknown, FormOutput>({ resolver: zodResolver(registerDonorSchema) })
-  // As declarações exigidas dependem da idade: os campos aparecem conforme a data de nascimento.
   const required = declarationsForAge(ageFromBirthDate(watch('birthDate') ?? ''))
 
   return (
@@ -129,7 +130,8 @@ export function RegisterDonorPage() {
             <label className="flex items-start gap-2 text-sm text-slate-700">
               <input type="checkbox" className="mt-1" {...register('guardianConsent')} />
               <span>
-                Vou apresentar, no dia da doação, o termo de consentimento assinado pelo meu responsável legal.
+                Vou apresentar, no dia da doação, o termo de consentimento assinado pelo meu responsável legal e a cópia
+                do documento com foto dele. <GuardianTermLink />
               </span>
             </label>
             {errors.guardianConsent?.message && (
@@ -153,7 +155,8 @@ export function RegisterDonorPage() {
 
         {required.regularDonor && (
           <SelectField
-            label="Você é doador voluntário regular? (após os 70 anos, a doação depende de avaliação médica)"
+            label="Você é doador voluntário regular?"
+            hint={REGULAR_DONOR_HINT}
             wrapperClassName="sm:col-span-2"
             error={errors.regularDonor?.message}
             {...register('regularDonor')}
@@ -173,7 +176,8 @@ export function RegisterDonorPage() {
               meu perfil.{' '}
               <a href="/privacy" target="_blank" rel="noreferrer" className="font-medium text-red-700 underline">
                 Saiba como usamos seus dados
-              </a>
+              </a>{' '}
+              (termo versão {formatDate(CONSENT_TERM_VERSION)}).
             </span>
           </label>
           {errors.healthDataConsent?.message && (

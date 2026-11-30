@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ageFromBirthDate, declarationsForAge } from './age'
 
 describe('ageFromBirthDate', () => {
-  const today = new Date(2026, 9, 30) // 30/10/2026, horário local
+  const today = new Date(2026, 9, 30)
 
   it('conta os anos completos, mudando só no dia do aniversário', () => {
     expect(ageFromBirthDate('2008-10-31', today)).toBe(17)

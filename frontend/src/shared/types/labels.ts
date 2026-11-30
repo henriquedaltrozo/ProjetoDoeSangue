@@ -1,4 +1,3 @@
-// Rótulos de tela (pt-BR) dos enums do backend: texto de apresentação, separado dos tipos de contrato.
 import type {
   AppointmentStatus,
   AssessmentNotice,
@@ -75,6 +74,10 @@ export const AUDIT_ACTION_LABEL: Record<AuditAction, string> = {
   SEARCH: 'Exibido na busca de doadores',
 }
 
+/** Explica a declaração de doador regular, pedida a quem tem 70 anos ou mais. */
+export const REGULAR_DONOR_HINT =
+  'Doador regular é quem doou sangue duas ou mais vezes nos 12 meses anteriores. A partir dos 70 anos, só o doador regular pode continuar doando, e depende da avaliação médica do hemocentro.'
+
 /** Os mesmos motivos, escritos para o admin (sobre o doador, com a regra que não foi cumprida). */
 export const ADMIN_INELIGIBILITY_REASON_LABEL: Record<IneligibilityReason, string> = {
   MIN_INTERVAL_NOT_FULFILLED: 'Intervalo mínimo entre doações não cumprido (2 meses para homens, 3 para mulheres)',
@@ -90,5 +93,6 @@ export const ADMIN_INELIGIBILITY_REASON_LABEL: Record<IneligibilityReason, strin
 }
 
 export const ASSESSMENT_NOTICE_LABEL: Record<AssessmentNotice, string> = {
-  BRING_GUARDIAN_CONSENT: 'Leve no dia da doação o termo de consentimento assinado pelo seu responsável legal.',
+  BRING_GUARDIAN_CONSENT:
+    'Leve no dia da doação o termo de consentimento assinado pelo seu responsável legal e a cópia do documento com foto dele.',
 }

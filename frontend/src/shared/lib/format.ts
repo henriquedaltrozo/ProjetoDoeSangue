@@ -56,9 +56,6 @@ export function addDaysISO(date: string, days: number): string {
 }
 
 export function formatDate(iso: string): string {
-  // Datas "YYYY-MM-DD" vindas do backend (colunas `date`) não têm horário -
-  // interpretamos como meio-dia UTC para não sofrer o deslocamento de um dia
-  // para trás em fusos horários negativos.
   const date = iso.length === 10 ? new Date(`${iso}T12:00:00.000Z`) : new Date(iso)
   return date.toLocaleDateString('pt-BR', { dateStyle: 'short' })
 }

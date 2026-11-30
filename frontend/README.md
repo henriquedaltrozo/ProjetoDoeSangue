@@ -107,7 +107,7 @@ da requisição sair - foi encontrado durante o desenvolvimento).
 Pré-requisitos: backend rodando e acessível em `VITE_API_URL`, enviando os e-mails para o
 Mailpit, e o Chromium do Playwright instalado (`npx playwright install chromium`, uma vez; ou
 aponte `PLAYWRIGHT_CHROMIUM_PATH` para um Chrome/Edge já instalado). Como o bootstrap do primeiro
-admin só funciona uma vez por banco "zerado" (ver `backend/README.md`), rode contra um banco limpo.
+admin só funciona uma vez por banco "zerado" (ver a seção "Segurança: primeiro admin e variáveis" do `README.md` da raiz), rode contra um banco limpo.
 
 O jeito mais simples é a stack descartável de `docker-compose.e2e.yml` (na raiz): projeto e
 volumes próprios, que não tocam no banco do dia a dia, e e-mails sempre no Mailpit, mesmo que o

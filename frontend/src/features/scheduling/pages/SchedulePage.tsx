@@ -47,16 +47,12 @@ export function SchedulePage() {
   const units = useUnits()
   const campaigns = useCampaigns()
   const create = useCreateAppointment()
-  // O backend só aceita um agendamento em aberto por doador: avisa antes de preencher tudo.
   const myAppointments = useMyAppointments()
   const openAppointment = myAppointments.data?.find((a) => isOpenForDonor(a, Date.now()))
   const [searchParams] = useSearchParams()
-  // Situação para doar: sem poder doar hoje, as datas antes da liberada ficam bloqueadas; sem data
-  // prevista (ex.: peso abaixo do mínimo), não há o que agendar.
   const eligibility = useEligibilityCheck(user?.donorId)
   const notEligible = eligibility.data !== undefined && eligibility.data.result !== 'ELIGIBLE'
   const eligibleFrom = notEligible ? eligibility.data?.nextEligibilityDate : null
-  const cannotSchedule = notEligible && !eligibleFrom
 
   const [collectionUnitId, setCollectionUnitId] = useState('')
   const [date, setDate] = useState(tomorrow)
@@ -64,23 +60,17 @@ export function SchedulePage() {
   const [campaignId, setCampaignId] = useState(searchParams.get('campaignId') ?? '')
 
   const activeUnits = units.data?.filter((u) => u.active) ?? []
-  // Uma campanha que não está mais na lista (encerrada ou desativada) não é enviada.
   const selectedCampaign = campaigns.data?.find((c) => c.id === campaignId)
   const campaignUnavailable = Boolean(campaignId) && campaigns.isSuccess && !selectedCampaign
 
-  // O agendamento de uma campanha precisa cair no período dela e, se ela é de uma unidade, nessa
-  // unidade (o backend recusa o contrário): a tela já limita a data e fixa a unidade.
   const today = businessDate()
   const minDate = [today, selectedCampaign?.startDate, eligibleFrom ?? undefined]
     .filter((d): d is string => Boolean(d))
     .reduce((latest, d) => (d > latest ? d : latest))
-  // Até 90 dias à frente (o backend recusa depois disso), ou até o fim da campanha, o que vier antes.
   const horizonDate = addDaysISO(today, MAX_DAYS_AHEAD)
   const campaignEnd = selectedCampaign?.endDate
   const maxDate = campaignEnd && campaignEnd < horizonDate ? campaignEnd : horizonDate
-  // O doador só volta a poder doar depois do limite de 90 dias: ainda não dá para agendar.
   const tooFarAhead = minDate > horizonDate
-  // A campanha acaba antes da data em que o doador volta a poder doar.
   const campaignEndsTooSoon = Boolean(campaignEnd) && !tooFarAhead && minDate > maxDate
   const effectiveDate = date < minDate ? minDate : maxDate && date > maxDate ? maxDate : date
   const lockedUnitId = selectedCampaign?.collectionUnitId ?? null
@@ -88,15 +78,15 @@ export function SchedulePage() {
   const lockedUnitInactive = lockedUnitId !== null && units.isSuccess && !activeUnits.some((u) => u.id === lockedUnitId)
 
   const availability = useAvailability(effectiveUnitId || undefined, effectiveDate || undefined)
+  const dateCheck = useEligibilityCheck(user?.donorId, effectiveDate || undefined)
+  const notEligibleOnDate = dateCheck.data !== undefined && dateCheck.data.result !== 'ELIGIBLE'
 
-  // Só os horários da grade (de 30 em 30 min) em que a unidade atende neste dia e que ainda não passaram.
   const selectedUnit = activeUnits.find((u) => u.id === effectiveUnitId)
   const slots = effectiveDate
     ? upcomingSlots(slotTimes(selectedUnit?.operatingHours, effectiveDate), effectiveDate, today, businessTime())
     : []
   const chosenTime = slots.includes(time) ? time : (slots[0] ?? '')
 
-  // O horário escolhido já está lotado nesta unidade (todas as vagas simultâneas ocupadas)?
   const chosenInstant =
     effectiveDate && chosenTime ? new Date(businessDateTimeToISO(effectiveDate, chosenTime)).getTime() : null
   const chosenSlotFull = Boolean(
@@ -110,7 +100,8 @@ export function SchedulePage() {
     !chosenTime ||
     lockedUnitInactive ||
     Boolean(openAppointment) ||
-    cannotSchedule ||
+    dateCheck.isLoading ||
+    notEligibleOnDate ||
     campaignEndsTooSoon ||
     tooFarAhead ||
     chosenSlotFull
@@ -153,7 +144,7 @@ export function SchedulePage() {
         <>
           {user?.donorId && (
             <div className="mb-4">
-              <EligibilityStatusCard donorId={user.donorId} />
+              <EligibilityStatusCard donorId={user.donorId} donationDate={effectiveDate || undefined} />
             </div>
           )}
 

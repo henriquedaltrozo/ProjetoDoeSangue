@@ -105,7 +105,6 @@ export function AppLayout() {
   const logout = useLogout()
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
-  // Fecha o menu do celular ao trocar de página, inclusive por um link fora dele.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a troca de página é o gatilho.
   useEffect(() => {
     setMenuOpen(false)

@@ -106,11 +106,6 @@ export function useLogout() {
   const navigate = useNavigate()
 
   return () => {
-    // Importante: só limpamos a sessão (clear()) DEPOIS que a chamada a
-    // /auth/logout sai - o interceptor de request lê o accessToken do
-    // store de forma assíncrona (microtask), então limpar o store antes
-    // faria a requisição sair sem Authorization e voltar 401 à toa (o
-    // refresh token nem seria revogado no servidor).
     const finalize = () => {
       clear()
       navigate('/login', { replace: true })
@@ -133,9 +128,7 @@ export function useVerifyEmail() {
       try {
         await renewSession()
         await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.myProfile })
-      } catch {
-        // Sessão vencida: a confirmação valeu do mesmo jeito; o próximo login já vem atualizado.
-      }
+      } catch {}
     },
   })
 }

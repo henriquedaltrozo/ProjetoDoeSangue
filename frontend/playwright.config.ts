@@ -6,7 +6,7 @@ import { defineConfig, devices } from '@playwright/test'
  * localmente (`vite preview`) e o backend já rodando à parte.
  *
  * Pré-requisito: o backend (gateway + serviços) precisa estar rodando e
- * acessível em VITE_API_URL (ver front/.env) antes de `npm run e2e`, com os
+ * acessível em VITE_API_URL (ver frontend/.env) antes de `npm run e2e`, com os
  * e-mails indo para o Mailpit (ver docker-compose.e2e.yml na raiz).
  *
  * Com E2E_BASE_URL (ex.: http://localhost:5173, o front do Compose), testa esse
@@ -31,7 +31,6 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
-        // Usa o Chromium já instalado no ambiente em vez de baixar um novo.
         launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH },
       },
     },

@@ -14,22 +14,17 @@ import { Spinner } from '@/shared/ui/Spinner'
 
 export function AdminDonorsPage() {
   usePageTitle('Doadores')
-  // A busca e a página ficam no endereço (?q=...&page=...): ao abrir um doador e voltar, a lista
-  // aparece do mesmo jeito, sem precisar buscar de novo.
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const page = Math.max(1, Number(params.get('page')) || 1)
 
   const [search, setSearch] = useState(query)
-  // Só busca quando a pessoa para de digitar, em vez de uma requisição por tecla.
   const debounced = useDebouncedValue(search.trim())
   useEffect(() => {
     if (debounced === query) return
-    // Busca nova começa na página 1. "replace": digitar não enche o histórico do navegador.
     setParams(debounced ? { q: debounced } : {}, { replace: true })
   }, [debounced, query, setParams])
 
-  // CPF com pontuação vira só dígitos (é como está guardado); nome fica como está.
   const term = normalizeDonorSearch(query)
   const donors = useDonors(term, page)
   const tooShort = term.length < MIN_DONOR_SEARCH_LENGTH
@@ -74,7 +69,6 @@ export function AdminDonorsPage() {
           </p>
 
           {result.items.length === 0 ? (
-            // Página além do fim (ex.: endereço antigo depois de a busca encolher).
             <Card className="flex flex-col items-start gap-3">
               <p className="text-slate-500">Esta página não tem doadores.</p>
               <Button variant="secondary" onClick={() => goToPage(1)}>

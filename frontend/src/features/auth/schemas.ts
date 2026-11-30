@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ageFromBirthDate, declarationsForAge, MAX_PLAUSIBLE_AGE_YEARS } from '@/shared/lib/age'
+import { CONSENT_TERM_VERSION } from '@/shared/lib/consent'
 import { isValidCpf } from '@/shared/lib/cpf'
 import { businessDate } from '@/shared/lib/format'
 import { onlyDigits } from '@/shared/lib/masks'
@@ -29,7 +30,6 @@ export const registerDonorSchema = z
     email: z.email('Informe um e-mail válido.'),
     password: newPassword,
     confirmPassword: z.string().min(1, 'Repita a senha.'),
-    // Aceita com ou sem pontuação (a tela aplica a máscara); envia só os dígitos.
     cpf: z
       .string()
       .transform(onlyDigits)
@@ -42,14 +42,12 @@ export const registerDonorSchema = z
     birthDate: z
       .string()
       .min(1, 'Informe a data de nascimento.')
-      // Mesmas regras do backend: nem no futuro, nem de mais de 120 anos (erro de digitação).
       .refine((value) => value <= businessDate(), 'A data de nascimento não pode estar no futuro.')
       .refine(
         (value) => (ageFromBirthDate(value) ?? 0) <= MAX_PLAUSIBLE_AGE_YEARS,
         'Data de nascimento inválida: confira o ano digitado.',
       ),
     sex: z.enum(SEXES, 'Selecione o sexo.'),
-    // Opcional, com máscara na tela: sai só com os dígitos (DDD + número); em branco não é enviado.
     phone: z
       .string()
       .optional()
@@ -59,15 +57,12 @@ export const registerDonorSchema = z
         'Informe o telefone com DDD, ex.: (55) 99999-9999.',
       ),
     weightKg: z.coerce.number().min(1, 'Informe um peso válido.').max(300, 'Informe um peso válido.'),
-    // Declarações (o sistema não tem o histórico de doações de fora dele): o que é exigido depende da idade.
     guardianName: z.string().max(150).optional(),
     guardianConsent: z.boolean().optional(),
     donatedBefore60: yesNo,
     regularDonor: yesNo,
     lastDonationDate: z.string().optional(),
-    // '' = não sabe o tipo sanguíneo (o campo é opcional).
     bloodType: z.enum(['', ...BLOOD_TYPES]).optional(),
-    // [LGPD] Dados de saúde são dados sensíveis: o cadastro exige o consentimento específico.
     healthDataConsent: z
       .boolean()
       .optional()
@@ -104,7 +99,6 @@ export const registerDonorSchema = z
       ctx.addIssue({ code: 'custom', path: ['lastDonationDate'], message: 'A data não pode estar no futuro.' })
     }
   })
-  // Envia só as declarações que valem para a idade, já como booleanos.
   .transform(
     ({
       guardianName,
@@ -121,8 +115,8 @@ export const registerDonorSchema = z
       const required = declarationsForAge(ageFromBirthDate(rest.birthDate))
       return {
         ...rest,
-        // Chega aqui só com o consentimento dado (ver superRefine).
         healthDataConsent: true as const,
+        consentTermVersion: CONSENT_TERM_VERSION,
         ...(bloodType && { bloodType }),
         ...(phone && { phone }),
         ...(required.guardian && { guardianName: guardianName?.trim(), guardianConsent: guardianConsent === true }),
@@ -145,7 +139,6 @@ export const registerAdminSchema = z
     path: ['confirmPassword'],
     message: 'As senhas não conferem.',
   })
-  // A confirmação só serve na tela: o servidor recebe nome, e-mail e senha.
   .transform(({ confirmPassword: _confirmPassword, ...rest }) => rest)
 export type RegisterAdminFormInput = z.input<typeof registerAdminSchema>
 export type RegisterAdminFormValues = z.output<typeof registerAdminSchema>

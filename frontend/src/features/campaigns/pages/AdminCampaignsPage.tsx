@@ -34,8 +34,6 @@ export function AdminCampaignsPage() {
     formState: { errors, isDirty },
   } = useForm<FormInput, unknown, FormOutput>({
     resolver: zodResolver(createCampaignSchema),
-    // Todos os campos com valor inicial: o aviso de sucesso só aparece com o formulário limpo (!isDirty),
-    // e um campo sem valor inicial fica "alterado" depois do reset (vazio ≠ undefined).
     defaultValues: {
       title: '',
       description: '',

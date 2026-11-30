@@ -35,7 +35,6 @@ function describeHours(hours: CollectionUnitDto['operatingHours']): string {
 export function AdminUnitsPage() {
   usePageTitle('Unidades de coleta')
   const [showInactive, setShowInactive] = useState(false)
-  // Unidade cuja desativação está sendo confirmada (a pergunta aparece embaixo do cartão dela).
   const [askingId, setAskingId] = useState<string | null>(null)
   const units = useAllUnits()
   const create = useCreateUnit()
@@ -50,8 +49,6 @@ export function AdminUnitsPage() {
     formState: { errors, isDirty },
   } = useForm<FormInput, unknown, FormOutput>({
     resolver: zodResolver(createUnitSchema),
-    // Todos os campos com valor inicial: o aviso de sucesso só aparece com o formulário limpo (!isDirty),
-    // e um campo sem valor inicial fica "alterado" depois do reset (vazio ≠ undefined).
     defaultValues: {
       name: '',
       address: '',
@@ -64,7 +61,6 @@ export function AdminUnitsPage() {
     },
   })
 
-  // Quais dias estão marcados: os horários dos outros ficam travados.
   const hours = useWatch({ control, name: 'hours' })
 
   return (

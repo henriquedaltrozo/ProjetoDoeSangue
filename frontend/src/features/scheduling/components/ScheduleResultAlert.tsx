@@ -1,11 +1,7 @@
 import { formatDate } from '@/shared/lib/format'
-import {
-  type AppointmentCreatedDto,
-  ASSESSMENT_NOTICE_LABEL,
-  ELIGIBILITY_RESULT_LABEL,
-  INELIGIBILITY_REASON_LABEL,
-} from '@/shared/types'
+import { type AppointmentCreatedDto, ELIGIBILITY_RESULT_LABEL, INELIGIBILITY_REASON_LABEL } from '@/shared/types'
 import { Alert } from '@/shared/ui/Alert'
+import { AssessmentNoticeText } from '@/shared/ui/AssessmentNoticeText'
 
 /** Resultado da avaliação de elegibilidade feita ao criar o agendamento. */
 export function ScheduleResultAlert({
@@ -38,7 +34,9 @@ export function ScheduleResultAlert({
       {assessment && assessment.notices.length > 0 && (
         <ul className="list-inside list-disc font-medium">
           {assessment.notices.map((notice) => (
-            <li key={notice}>{ASSESSMENT_NOTICE_LABEL[notice]}</li>
+            <li key={notice}>
+              <AssessmentNoticeText notice={notice} />
+            </li>
           ))}
         </ul>
       )}

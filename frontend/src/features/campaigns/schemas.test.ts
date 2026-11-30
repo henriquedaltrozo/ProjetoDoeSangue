@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { addDaysISO, businessDate } from '@/shared/lib/format'
 import { createCampaignSchema } from './schemas'
 
-// Datas relativas a hoje: uma campanha não pode terminar no passado.
 const today = businessDate()
 const inDays = (days: number) => addDaysISO(today, days)
 

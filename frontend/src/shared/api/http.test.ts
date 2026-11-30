@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { extractErrorMessage } from './http'
+import axios from 'axios'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { extractErrorMessage, renewSession, withSessionLock } from './http'
 
 function fakeAxiosError(data: unknown, status = 400) {
   return { isAxiosError: true, response: { status, data } }
@@ -53,5 +54,53 @@ describe('extractErrorMessage', () => {
     expect(extractErrorMessage(fakeAxiosError({ message: ['property x should not exist'] }), 'Dados inválidos.')).toBe(
       'Dados inválidos.',
     )
+  })
+})
+
+describe('renovação da sessão entre abas', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  /** Trava exclusiva como a do navegador: uma operação por vez, na ordem de chegada. */
+  function fakeLocks() {
+    let last: Promise<unknown> = Promise.resolve()
+    return {
+      request: vi.fn((_name: string, operation: () => Promise<unknown>) => {
+        const run = last.then(operation)
+        last = run.catch(() => undefined)
+        return run
+      }),
+    }
+  }
+
+  it('executa uma operação por vez com a trava do navegador', async () => {
+    const locks = fakeLocks()
+    vi.stubGlobal('navigator', { locks })
+    const order: string[] = []
+    const operation = (name: string) => async () => {
+      order.push(`${name} começa`)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      order.push(`${name} termina`)
+    }
+
+    await Promise.all([withSessionLock(operation('aba 1')), withSessionLock(operation('aba 2'))])
+
+    expect(order).toEqual(['aba 1 começa', 'aba 1 termina', 'aba 2 começa', 'aba 2 termina'])
+  })
+
+  it('sem suporte à trava, executa direto', async () => {
+    vi.stubGlobal('navigator', {})
+    await expect(withSessionLock(async () => 'ok')).resolves.toBe('ok')
+  })
+
+  it('renewSession usa a trava', async () => {
+    const locks = fakeLocks()
+    vi.stubGlobal('navigator', { locks })
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: { accessToken: 'novo', user: null } })
+
+    await expect(renewSession()).resolves.toBe('novo')
+    expect(locks.request).toHaveBeenCalledTimes(1)
   })
 })

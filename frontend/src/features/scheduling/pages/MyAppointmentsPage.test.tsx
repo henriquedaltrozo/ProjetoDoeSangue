@@ -8,7 +8,6 @@ import type { AppointmentCreatedDto, AppointmentDto, CollectionUnitDto } from '@
 import { MyAppointmentsPage } from './MyAppointmentsPage'
 
 vi.mock('@/features/scheduling/api/scheduling.api')
-// As campanhas para o doador têm testes próprios; aqui só a lista de agendamentos.
 vi.mock('@/features/eligibility', () => ({ useMyProfile: () => ({ data: undefined }) }))
 vi.mock('@/features/campaigns', () => ({ CampaignsForYou: () => null }))
 
@@ -17,8 +16,6 @@ const appointment: AppointmentDto = {
   donorId: 'donor-1',
   collectionUnitId: 'unit-removida',
   campaignId: null,
-  // Sempre no futuro (relativo a quando o teste roda): um horário fixo vira passado com o tempo, e a
-  // página passa a mostrar o agendamento no histórico recolhido.
   dateTime: new Date(Date.now() + 3 * 24 * 3_600_000).toISOString(),
   status: 'ELIGIBILITY_CONFIRMED',
   assessmentEligibilityId: 'assessment-1',
@@ -26,6 +23,7 @@ const appointment: AppointmentDto = {
   cancellationReason: null,
   confirmedAt: null,
   checkinAt: null,
+  guardianConsentCheckedAt: null,
   completedAt: null,
   createdAt: '2026-10-29T12:00:00.000Z',
   updatedAt: '2026-10-29T12:00:00.000Z',
@@ -85,7 +83,6 @@ describe('MyAppointmentsPage', () => {
     renderPage({ createdAppointment: created })
 
     expect(await screen.findByText(/Resultado da avaliação de elegibilidade/)).toBeInTheDocument()
-    // Fora do histórico: recarregar a página ou voltar a ela não mostra o aviso de novo.
     expect(screen.getByTestId('history-state')).toHaveTextContent('null')
   })
 
@@ -102,7 +99,6 @@ describe('MyAppointmentsPage', () => {
       ...appointment,
       id,
       status: 'CANCELED',
-      // Cancelados depois do ativo, mas para datas mais à frente: antes ficavam por cima dele.
       dateTime: new Date(Date.now() + offsetDays * day).toISOString(),
     })
     const active = { ...appointment, id: 'ativo', dateTime: new Date(Date.now() + 2 * day).toISOString() }
@@ -116,7 +112,6 @@ describe('MyAppointmentsPage', () => {
 
     const openSection = await screen.findByRole('region', { name: 'Em aberto' })
     expect(within(openSection).getByText('Cancelar')).toBeInTheDocument()
-    // Histórico fechado até clicar no botão.
     const historySection = screen.getByRole('region', { name: 'Histórico' })
     expect(within(historySection).queryByText('Cancelado')).not.toBeInTheDocument()
     await userEvent.click(within(historySection).getByRole('button', { name: 'Ver histórico (3)' }))

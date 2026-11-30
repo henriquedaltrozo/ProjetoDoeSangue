@@ -6,12 +6,13 @@ import { useUpdateProfile } from '@/features/eligibility/hooks/useEligibility'
 import { updateDeclarationsSchema } from '@/features/eligibility/schemas'
 import { ageFromBirthDate, declarationsForAge } from '@/shared/lib/age'
 import { businessDate, formatDate } from '@/shared/lib/format'
-import type { DonorResponseDto } from '@/shared/types'
+import { type DonorResponseDto, REGULAR_DONOR_HINT } from '@/shared/types'
 import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { ErrorAlert } from '@/shared/ui/ErrorAlert'
 import { InputField, SelectField } from '@/shared/ui/Field'
+import { GuardianTermLink } from '@/shared/ui/GuardianTermLink'
 
 type FormInput = z.input<typeof updateDeclarationsSchema>
 type FormOutput = z.output<typeof updateDeclarationsSchema>
@@ -73,7 +74,8 @@ export function DeclarationsCard({ donor }: { donor: DonorResponseDto }) {
               <label className="flex items-start gap-2 text-sm text-slate-700">
                 <input type="checkbox" className="mt-1" {...register('guardianConsent')} />
                 <span>
-                  Vou apresentar, no dia da doação, o termo de consentimento assinado pelo meu responsável legal.
+                  Vou apresentar, no dia da doação, o termo de consentimento assinado pelo meu responsável legal e a
+                  cópia do documento com foto dele. <GuardianTermLink />
                 </span>
               </label>
             </>
@@ -93,6 +95,7 @@ export function DeclarationsCard({ donor }: { donor: DonorResponseDto }) {
             <>
               <SelectField
                 label="Você é doador voluntário regular?"
+                hint={REGULAR_DONOR_HINT}
                 error={errors.regularDonor?.message}
                 {...register('regularDonor')}
               >

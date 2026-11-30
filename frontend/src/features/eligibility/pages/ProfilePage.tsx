@@ -75,8 +75,6 @@ export function ProfilePage() {
     formState: { errors, isSubmitting },
   } = useForm<FormInput, unknown, FormOutput>({ resolver: zodResolver(updateProfileSchema) })
 
-  // Fora da edição, o formulário acompanha o perfil salvo. Durante a edição, não: o que a pessoa
-  // digitou não some se o perfil recarregar (ex.: uma parte do salvamento deu certo e a outra não).
   useEffect(() => {
     if (profile.data && !editing) reset(formValues(profile.data))
   }, [profile.data, editing, reset])
@@ -107,16 +105,12 @@ export function ProfilePage() {
       return
     }
     try {
-      // Perfil de doador primeiro: se a troca de e-mail falhar depois (ex.: senha errada), o resto já ficou salvo.
       if (changes.donor) await update.mutateAsync(changes.donor)
       if (changes.account) await updateMe.mutateAsync(changes.account)
       setEditing(false)
       setSaved(true)
-      // O formulário é longo e o botão fica no fim: leva a pessoa até o aviso de sucesso, no topo do cartão.
       requestAnimationFrame(() => dataCardRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }))
-    } catch {
-      // Os erros aparecem nos alertas abaixo do formulário.
-    }
+    } catch {}
   }
 
   if (profile.isLoading) {
@@ -314,8 +308,7 @@ export function ProfilePage() {
       <Card className="flex flex-col gap-3">
         <h2 className="text-xl font-bold text-slate-900">Meus dados (LGPD)</h2>
         <p className="text-sm text-slate-600">
-          Baixe uma cópia de tudo que o sistema guarda sobre você (cadastro, inaptidões, avaliações de elegibilidade e
-          agendamentos).{' '}
+          Baixe uma cópia dos seus dados (cadastro, inaptidões, avaliações de elegibilidade e agendamentos).{' '}
           <Link to="/privacy" className="font-medium text-red-700 underline">
             Saiba como usamos seus dados
           </Link>
