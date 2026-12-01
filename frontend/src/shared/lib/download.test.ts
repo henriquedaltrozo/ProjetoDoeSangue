@@ -17,9 +17,7 @@ describe('downloadJson', () => {
     const blob = (createObjectURL.mock.calls[0] as unknown as [Blob])[0]
     expect(JSON.parse(await blob.text())).toEqual({ a: 1 })
     expect(click).toHaveBeenCalledTimes(1)
-    // Não libera na hora (o navegador pode ainda não ter começado o download)...
     expect(revokeObjectURL).not.toHaveBeenCalled()
-    // ...só depois de um tempo.
     vi.advanceTimersByTime(1_000)
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:fake')
     vi.useRealTimers()

@@ -10,7 +10,6 @@ describe('slotTimes', () => {
   })
 
   it('usa as faixas do dia da semana (o fim não entra)', () => {
-    // 2026-09-14 é segunda-feira.
     expect(slotTimes({ seg: ['08:00-10:00', '13:00-14:00'] }, '2026-09-14')).toEqual([
       '08:00',
       '08:30',

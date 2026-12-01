@@ -4,10 +4,10 @@ import { AppModule } from './app.module';
 import { buildProxies } from './infrastructure/proxy/build-proxies';
 
 /**
- * Gateway: reverse proxy puro para auth-service, eligibility-service e
- * scheduling-service (ver infrastructure/gateway/proxy/proxy-routes.ts). Responsabilidade única -
+ * Gateway: reverse proxy puro para auth-service, eligibility-service, scheduling-service e
+ * notification-service (ver infrastructure/proxy/proxy-routes.ts). Responsabilidade única -
  * roteamento; autenticação/autorização continuam sendo aplicadas em cada
- * serviço via o mesmo JWT_SECRET compartilhado (src/shared/auth), já que
+ * serviço via o mesmo JWT_SECRET compartilhado (shared/src/presentation/auth), já que
  * o gateway repassa a requisição como recebeu, headers incluídos (o
  * Authorization chega intacto ao serviço de destino).
  *
@@ -30,16 +30,14 @@ bootstrapService({
   name: 'gateway',
   description:
     'Porta de entrada única do frontend. Não define rotas de negócio próprias - roteia ' +
-    'por prefixo para auth-service, eligibility-service e scheduling-service (ver ' +
-    'infrastructure/gateway/proxy/proxy-routes.ts). A documentação de cada rota está no Swagger do respectivo ' +
-    'serviço, em /docs de cada um.',
+    'por prefixo para auth-service, eligibility-service, scheduling-service e notification-service ' +
+    '(ver infrastructure/proxy/proxy-routes.ts). A documentação de cada rota está no Swagger do ' +
+    'respectivo serviço, em /docs de cada um.',
   portEnvVar: 'GATEWAY_PORT',
   defaultPort: 3000,
   validation: false,
   bodyParser: false,
   configure: (app, config) => {
-    // CORS restrito às origens do front (CORS_ORIGINS / FRONTEND_URL), com credenciais
-    // para o cookie httpOnly do refresh token.
     app.enableCors(optionsCors(config));
 
     buildProxies(app, config);

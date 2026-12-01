@@ -5,7 +5,8 @@ import { IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 /** [admin] Busca paginada de doadores por nome ou CPF (tela Doadores do painel). */
 export class SearchDonorsQueryDto {
   @ApiProperty({
-    description: 'Nome (parcial) ou CPF (parcial/completo), com ao menos 2 caracteres.',
+    description:
+      'Palavras inteiras do nome (sem acento nem maiúsculas) ou o CPF completo, com ao menos 2 caracteres.',
   })
   @IsString()
   @Length(2, 150)

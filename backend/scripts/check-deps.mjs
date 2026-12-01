@@ -1,21 +1,3 @@
-// Garante que o package.json de cada pacote (serviços e `shared`) declara exatamente as bibliotecas que o
-// código dele usa.
-//
-// Por que é preciso: os serviços não instalam o `shared` como pacote; compilam o código-fonte dele
-// (aliases `@shared/...`). Assim, uma biblioteca usada por um arquivo do `shared` tem de estar
-// declarada no `shared/package.json` (para os testes do shared) E no package.json de cada serviço que
-// importa aquele arquivo (é o node_modules do serviço que a fornece no build e em produção). Nada no
-// pnpm ou no TypeScript avisa quando essas listas saem de sincronia; este script avisa.
-//
-// Como funciona, para cada pacote:
-//  1. percorre o grafo de imports a partir do src/ do pacote, seguindo imports relativos e os aliases
-//     (`@shared/...`), e anota as bibliotecas externas alcançadas;
-//  2. soma as bibliotecas exigidas em tempo de execução por outras (ver RUNTIME_REQUIRES);
-//  3. compara com "dependencies": falta alguma? sobra alguma?
-//  4. faz o mesmo percurso nos testes do pacote (tests/{unit,integration,support}/<pacote>) e exige que
-//     cada biblioteca usada ali esteja em "dependencies" ou "devDependencies".
-// Um pacote coberto só por `@types/<nome>` conta como uso de tipos (ex.: `express`, que chega em tempo
-// de execução pelo @nestjs/platform-express).
 import { builtinModules } from 'node:module';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -89,7 +71,7 @@ const packageName = (specifier) =>
 
 /** Percorre o grafo de imports a partir de `entries` e devolve as bibliotecas externas usadas. */
 function externalImports(entries, pkg, problems) {
-  const used = new Map(); // biblioteca -> primeiro arquivo que a usa (para a mensagem de erro)
+  const used = new Map();
   const seen = new Set();
   const queue = [...entries];
   while (queue.length) {
@@ -128,12 +110,11 @@ for (const pkg of packages) {
   const declared = (name) => deps.has(name) || devDeps.has(name) || devDeps.has(`@types/${name}`);
   const label = posix(relative(root, join(pkg.dir, 'package.json')));
 
-  // Produção: "dependencies" == bibliotecas alcançadas a partir de src/ (+ exigidas em runtime).
   const srcUsed = externalImports(listTs(join(pkg.dir, 'src')), pkg, problems);
   const required = withRuntimeRequirements(srcUsed);
   for (const name of [...required].sort()) {
     if (deps.has(name)) continue;
-    if (devDeps.has(`@types/${name}`)) continue; // só tipos (ex.: express)
+    if (devDeps.has(`@types/${name}`)) continue;
     const where = srcUsed.get(name) ?? 'exigida em runtime por outra biblioteca';
     problems.push(`${label}: falta "${name}" em dependencies (usada em ${where})`);
   }
@@ -141,7 +122,6 @@ for (const pkg of packages) {
     if (!required.has(name)) problems.push(`${label}: "${name}" está em dependencies, mas o código não a usa`);
   }
 
-  // Testes: tudo o que usam precisa estar declarado (dependencies ou devDependencies).
   const testEntries = ['unit', 'integration', 'support'].flatMap((kind) =>
     listTs(join(root, 'tests', kind, pkg.name)),
   );
@@ -150,7 +130,6 @@ for (const pkg of packages) {
     if (!declared(name)) problems.push(`${label}: falta "${name}" em devDependencies (usada em ${where})`);
   }
 
-  // devDependencies que nem os testes nem os tipos do código usam.
   const usedAnywhere = new Set([...required, ...testUsed.keys()]);
   for (const name of [...devDeps].sort()) {
     const typesOf = name.startsWith('@types/') ? name.slice('@types/'.length).replace(/^(.+)__/, '@$1/') : null;

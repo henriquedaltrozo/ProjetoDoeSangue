@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { CONSENT_TERM_VERSION } from '@/shared/lib/consent'
+import { formatDate } from '@/shared/lib/format'
 import { usePageTitle } from '@/shared/lib/usePageTitle'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
@@ -26,6 +28,10 @@ export function PrivacyPage() {
           <Logo className="text-lg" />
           <h1 className="mt-2 text-2xl font-bold text-slate-900">Como usamos seus dados</h1>
           <p className="mt-1 text-sm text-slate-500">Um resumo, sem juridiquês, de acordo com a LGPD.</p>
+          <p className="mt-1 text-xs text-slate-500">
+            Termo de consentimento, versão {formatDate(CONSENT_TERM_VERSION)}. Ao se cadastrar, fica registrado que você
+            aceitou esta versão.
+          </p>
         </div>
 
         <Topic title="O que guardamos">
@@ -38,7 +44,7 @@ export function PrivacyPage() {
             </li>
             <li>
               <strong>Saúde:</strong> peso, tipo sanguíneo, datas das doações, inaptidões registradas pelo hemocentro e
-              as declarações que você faz (responsável legal, doação antes dos 60, doador regular).
+              as declarações que você faz (responsável legal e se já doou alguma vez).
             </li>
             <li>
               <strong>Agendamentos:</strong> unidade, data, horário e se você compareceu.
@@ -58,7 +64,7 @@ export function PrivacyPage() {
           </p>
           <p>
             A verificação de quando você pode doar, mostrada em "Agendar doação", não fica guardada. Guardamos só as
-            avaliações que liberaram um agendamento, como registro.
+            avaliações feitas ao agendar, no check-in e depois da doação, como registro.
           </p>
         </Topic>
 
@@ -75,11 +81,13 @@ export function PrivacyPage() {
               <strong>Ver e corrigir</strong> seus dados a qualquer momento em Meu perfil.
             </li>
             <li>
-              <strong>Receber uma cópia</strong> de tudo o que guardamos (botão "Exportar meus dados").
+              <strong>Receber uma cópia</strong> do seu cadastro, inaptidões, avaliações e agendamentos (botão "Exportar
+              meus dados").
             </li>
             <li>
-              <strong>Excluir sua conta:</strong> nome, CPF, telefone e e-mail são apagados (anonimizados). Ficam só
-              dados sem identificação, para as estatísticas do hemocentro.
+              <strong>Excluir sua conta:</strong> nome, CPF, data de nascimento, telefone, e-mail, o nome do responsável
+              e os motivos em texto livre são apagados ou anonimizados. Ficam só dados sem identificação, para as
+              estatísticas do hemocentro. É também a forma de retirar o consentimento.
             </li>
           </ul>
         </Topic>

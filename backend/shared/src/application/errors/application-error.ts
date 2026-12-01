@@ -6,9 +6,6 @@ export abstract class ApplicationError extends Error {
   }
 }
 
-// Erros comuns a todos os serviços. Os específicos de um serviço (ex.: muitas tentativas de login)
-// ficam no application/errors do próprio serviço, que também reexporta estes.
-
 /** O recurso pedido não existe. */
 export class NotFoundError extends ApplicationError {}
 

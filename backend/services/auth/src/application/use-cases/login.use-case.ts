@@ -35,8 +35,6 @@ export class LoginUseCase {
       throw new ManyAttemptsError('Muitas tentativas de login. Tente novamente em alguns minutos.');
     }
 
-    // Compara sempre (mesmo com e-mail inexistente) para o tempo de resposta não revelar
-    // se a conta existe.
     const validPassword = await this.hasher.verify(input.password, user?.passwordHash ?? null);
     if (!user?.active || !validPassword) {
       if (user) {

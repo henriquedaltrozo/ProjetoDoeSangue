@@ -153,6 +153,19 @@ describe('DispatchOutboxUseCase', () => {
     });
   });
 
+  describe('doador que excluiu a conta depois de doar', () => {
+    it('conta a doação, sem avaliar nem avisar, e o evento não fica em falha', async () => {
+      eligibility.completeDonation.mockResolvedValueOnce({ id: 'donor-1', active: false });
+      const event = oneOutboxEvent();
+
+      await dispatcher.handle(event);
+
+      expect(event.status).toBe(OutboxStatus.PROCESSED);
+      expect(eligibility.assessInternal).not.toHaveBeenCalled();
+      expect(publisher.enqueueIntervalCompleted).not.toHaveBeenCalled();
+    });
+  });
+
   describe('aviso de cancelamento', () => {
     const canceledEvent = (extra: Record<string, unknown> = {}) =>
       oneOutboxEvent({
@@ -162,7 +175,6 @@ describe('DispatchOutboxUseCase', () => {
           donorId: 'donor-1',
           collectionUnitId: 'unit-z',
           dateTime: '2026-10-10T13:00:00.000Z',
-          reason: 'Unidade de coleta desativada.',
           canceledByStaff: true,
           ...extra,
         },
@@ -170,6 +182,10 @@ describe('DispatchOutboxUseCase', () => {
 
     it('busca o contato do doador e enfileira o e-mail com a unidade e o motivo', async () => {
       units.add(oneUnit({ id: 'unit-z', name: 'Unidade Zona Sul' }));
+      appointments.appointments.set(
+        'appointment-1',
+        oneAppointment({ cancellationReason: 'Unidade de coleta desativada.' }),
+      );
       const event = canceledEvent();
 
       await dispatcher.handle(event);

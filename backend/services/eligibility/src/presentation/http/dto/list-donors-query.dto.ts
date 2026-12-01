@@ -8,7 +8,10 @@ export const MAX_DONOR_IDS = 100;
 /** [admin] Busca doadores por nome ou CPF - usado pelo painel admin para localizar um doador
  * sem depender de já ter um agendamento dele (ver AdminDonorsPage no front). */
 export class ListDonorsQueryDto {
-  @ApiPropertyOptional({ description: 'Filtra por nome (parcial) ou CPF (parcial/completo).' })
+  @ApiPropertyOptional({
+    description:
+      'Filtra por palavras inteiras do nome (sem acento nem maiúsculas) ou pelo CPF completo.',
+  })
   @IsOptional()
   @IsString()
   @Length(1, 150)

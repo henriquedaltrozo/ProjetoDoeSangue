@@ -1,4 +1,5 @@
 import type { UpdateDonorIdentityInput } from '@shared/application/dto';
+import { LOGGER, type LoggerPort } from '@shared/application/ports';
 import { normalizeEmail } from '../../domain/entities/user';
 import { type UserOutput, toUserOutput } from '../dto/user.output';
 import {
@@ -35,6 +36,7 @@ export class UpdateMyAccountUseCase {
     ELIGIBILITY_GATEWAY,
     UNIT_OF_WORK,
     VerificationNotices,
+    LOGGER,
   ] as const;
 
   constructor(
@@ -43,6 +45,7 @@ export class UpdateMyAccountUseCase {
     private readonly eligibility: EligibilityGateway,
     private readonly unitOfWork: UnitOfWork,
     private readonly notices: VerificationNotices,
+    private readonly logger: LoggerPort,
   ) {}
 
   async execute(userId: string, input: UpdateMyAccountInput): Promise<UserOutput> {
@@ -55,7 +58,6 @@ export class UpdateMyAccountUseCase {
     const email = input.email === undefined ? undefined : normalizeEmail(input.email);
     const nameChanged = name !== undefined && name !== user.name;
     const emailChanged = email !== undefined && email !== user.email && email !== user.pendingEmail;
-    // Voltar ao e-mail atual com uma troca pendente cancela a troca.
     const cancelPending = email !== undefined && email === user.email && user.pendingEmail !== null;
     if (!nameChanged && !emailChanged && !cancelPending) {
       return toUserOutput(user);
@@ -82,7 +84,6 @@ export class UpdateMyAccountUseCase {
     if (nameChanged) user.updateAccount({ name });
     if (emailChanged || cancelPending) user.requestEmailChange(email as string);
     try {
-      // O link de confirmação vai para o endereço novo pelo outbox (não se perde com a fila fora do ar).
       await this.unitOfWork.run(async (tx) => {
         await tx.users.save(user);
         if (emailChanged && user.pendingEmail) {
@@ -95,7 +96,12 @@ export class UpdateMyAccountUseCase {
           .updateDonorIdentity(user.donorId, {
             completeName: previousName,
           } satisfies UpdateDonorIdentityInput)
-          .catch(() => undefined);
+          .catch((rollbackErr: Error) =>
+            this.logger.error(
+              `ALERT: nome do doador ${user.donorId} ficou diferente da conta ${user.id}: a reversão falhou (${rollbackErr.message}).`,
+              UpdateMyAccountUseCase.name,
+            ),
+          );
       }
       throw err;
     }

@@ -55,8 +55,6 @@ export async function bootstrapService(options: BootstrapServiceOptions): Promis
     options.bodyParser === false ? { bodyParser: false, bufferLogs: true } : { bufferLogs: true },
   );
   app.useLogger(new AppLogger(name));
-  // No `docker stop` (SIGTERM), fecha conexões, filas e timers (onModuleDestroy) antes de sair, em
-  // vez de interromper o processo no meio de um envio.
   app.enableShutdownHooks();
   const config = app.get(ConfigService);
   const hops = Number(config.get('TRUST_PROXY_HOPS') ?? options.trustProxy ?? 0);

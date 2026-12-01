@@ -11,10 +11,6 @@ export const createCampaignSchema = z
       .enum(BLOOD_TYPES)
       .optional()
       .or(z.literal('').transform(() => undefined)),
-    // Importante: o literal('') vem ANTES de string().optional() no `.or()` -
-    // z.string() aceita '' como string válida, então se a ordem fosse
-    // invertida o campo vazio nunca cairia no branch que vira `undefined`
-    // (visto em campaigns/schemas.test.ts).
     collectionUnitId: z
       .literal('')
       .transform(() => undefined)
@@ -26,12 +22,10 @@ export const createCampaignSchema = z
     message: 'A data de fim deve ser igual ou posterior à data de início.',
     path: ['endDate'],
   })
-  // Mesma regra do backend: uma campanha que já terminou não apareceria para ninguém.
   .refine((data) => !data.endDate || data.endDate >= businessDate(), {
     message: 'A data de fim não pode estar no passado.',
     path: ['endDate'],
   })
-  // Tipo sanguíneo opcional nas duas categorias: em branco, a campanha vale para todos os tipos.
   .transform(({ targetBloodType, ...rest }) => ({
     ...rest,
     ...(targetBloodType && { targetBloodType }),

@@ -5,33 +5,22 @@ import type { z } from 'zod'
 import { useUpdateProfile } from '@/features/eligibility/hooks/useEligibility'
 import { updateDeclarationsSchema } from '@/features/eligibility/schemas'
 import { ageFromBirthDate, declarationsForAge } from '@/shared/lib/age'
-import { businessDate, formatDate } from '@/shared/lib/format'
 import type { DonorResponseDto } from '@/shared/types'
 import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { ErrorAlert } from '@/shared/ui/ErrorAlert'
 import { InputField, SelectField } from '@/shared/ui/Field'
+import { GuardianTermLink } from '@/shared/ui/GuardianTermLink'
 
 type FormInput = z.input<typeof updateDeclarationsSchema>
 type FormOutput = z.output<typeof updateDeclarationsSchema>
 
 const answer = (value: boolean | null) => (value === null ? '' : value ? 'yes' : 'no')
 
-function clearanceText(donor: DonorResponseDto): string {
-  if (!donor.medicalClearanceAt || !donor.medicalClearanceValidUntil) {
-    return 'ainda não registrada (após os 70 anos, só é possível doar depois dela)'
-  }
-  const validUntil = formatDate(donor.medicalClearanceValidUntil)
-  return donor.medicalClearanceValidUntil < businessDate()
-    ? `vencida em ${validUntil}; procure o hemocentro para uma nova avaliação`
-    : `favorável, registrada em ${formatDate(donor.medicalClearanceAt)} e válida até ${validUntil}`
-}
-
 /**
  * Declarações que o doador faz porque o sistema não tem o histórico dele: responsável legal (menores
- * de 18), doação antes dos 60 (60 anos ou mais) e doador regular (70 ou mais). Só aparece quando há
- * algo a declarar para a idade.
+ * de 18) e se já doou alguma vez (de 61 a 69). Só aparece quando há algo a declarar para a idade.
  */
 export function DeclarationsCard({ donor }: { donor: DonorResponseDto }) {
   const required = declarationsForAge(ageFromBirthDate(donor.birthDate))
@@ -49,12 +38,11 @@ export function DeclarationsCard({ donor }: { donor: DonorResponseDto }) {
         guardianName: donor.guardianName ?? '',
         guardianConsent: donor.guardianConsentDeclared,
       }),
-      ...(required.donatedBefore60 && { donatedBefore60: answer(donor.donatedBefore60) }),
-      ...(required.regularDonor && { regularDonor: answer(donor.regularDonorDeclared) }),
+      ...(required.hasDonated && { hasDonated: answer(donor.hasDonated) }),
     })
-  }, [donor, reset, required.guardian, required.donatedBefore60, required.regularDonor])
+  }, [donor, reset, required.guardian, required.hasDonated])
 
-  if (!required.guardian && !required.donatedBefore60 && !required.regularDonor) {
+  if (!required.guardian && !required.hasDonated) {
     return null
   }
 
@@ -73,35 +61,22 @@ export function DeclarationsCard({ donor }: { donor: DonorResponseDto }) {
               <label className="flex items-start gap-2 text-sm text-slate-700">
                 <input type="checkbox" className="mt-1" {...register('guardianConsent')} />
                 <span>
-                  Vou apresentar, no dia da doação, o termo de consentimento assinado pelo meu responsável legal.
+                  Vou apresentar, no dia da doação, o termo de consentimento assinado pelo meu responsável legal e a
+                  cópia do documento com foto dele. <GuardianTermLink />
                 </span>
               </label>
             </>
           )}
-          {required.donatedBefore60 && (
+          {required.hasDonated && (
             <SelectField
-              label="Você já doou sangue antes dos 60 anos?"
-              error={errors.donatedBefore60?.message}
-              {...register('donatedBefore60')}
+              label="Você já doou sangue alguma vez?"
+              error={errors.hasDonated?.message}
+              {...register('hasDonated')}
             >
               <option value="">Não respondido</option>
               <option value="yes">Sim</option>
               <option value="no">Não</option>
             </SelectField>
-          )}
-          {required.regularDonor && (
-            <>
-              <SelectField
-                label="Você é doador voluntário regular?"
-                error={errors.regularDonor?.message}
-                {...register('regularDonor')}
-              >
-                <option value="">Não respondido</option>
-                <option value="yes">Sim</option>
-                <option value="no">Não</option>
-              </SelectField>
-              <p className="text-sm text-slate-600">Avaliação médica do hemocentro: {clearanceText(donor)}</p>
-            </>
           )}
 
           <ErrorAlert error={update.error} fallback="Não foi possível salvar suas declarações." />

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import type { UnfitnessRepository } from '../../../application/ports/unfitness.repository';
 import {
   type NewTemporaryUnfitness,
@@ -34,45 +34,32 @@ export class UnfitnessTypeOrmRepository implements UnfitnessRepository {
     return orm ? TemporaryUnfitnessMapper.toDomain(orm) : null;
   }
 
+  /** Mais recentes primeiro. As datas ficam cifradas, então a ordenação é feita aqui, e não no banco. */
   async listByDonor(donorId: string): Promise<TemporaryUnfitness[]> {
-    const list = await this.repo.find({ where: { donorId }, order: { startDate: 'DESC' } });
-    return list.map(TemporaryUnfitnessMapper.toDomain);
+    const list = await this.repo.find({ where: { donorId } });
+    return list
+      .map(TemporaryUnfitnessMapper.toDomain)
+      .sort((a, b) => b.startDate.localeCompare(a.startDate));
   }
 
   /** Com mais de uma em vigor, devolve a que mais restringe (ver TemporaryUnfitness.mostRestrictive). */
   async findActive(donorId: string, todayISO: string): Promise<TemporaryUnfitness | null> {
-    const list = await this.activeAt(todayISO)
-      .andWhere('i.donorId = :donorId', { donorId })
-      .getMany();
-    return TemporaryUnfitness.mostRestrictive(list.map(TemporaryUnfitnessMapper.toDomain));
+    const list = await this.listByDonor(donorId);
+    return TemporaryUnfitness.mostRestrictive(list.filter((u) => u.isActiveAt(todayISO)));
   }
 
-  /** Em lotes: o Postgres aceita no máximo 65.535 parâmetros por consulta. */
+  /**
+   * As datas ficam cifradas, então o banco só filtra pelo doador e a regra "em vigor na data"
+   * (`TemporaryUnfitness#isActiveAt`) é aplicada aqui. Em lotes: o Postgres aceita no máximo 65.535
+   * parâmetros por consulta.
+   */
   async listActiveForDonors(donorIds: string[], todayISO: string): Promise<TemporaryUnfitness[]> {
     const found: TemporaryUnfitnessOrmEntity[] = [];
     for (let i = 0; i < donorIds.length; i += DONOR_IDS_PER_QUERY) {
       const batch = donorIds.slice(i, i + DONOR_IDS_PER_QUERY);
-      found.push(
-        ...(await this.activeAt(todayISO)
-          .andWhere('i.donorId IN (:...batch)', { batch })
-          .getMany()),
-      );
+      found.push(...(await this.repo.find({ where: { donorId: In(batch) } })));
     }
-    return found.map(TemporaryUnfitnessMapper.toDomain);
-  }
-
-  /**
-   * Inaptidões em vigor na data (mesma regra de `TemporaryUnfitness#isActiveAt`): encerrada, vale até
-   * a véspera do encerramento; senão, até o fim previsto, ou sem fim.
-   */
-  private activeAt(todayISO: string) {
-    return this.repo
-      .createQueryBuilder('i')
-      .where('i.startDate <= :today', { today: todayISO })
-      .andWhere(
-        '((i.actualEndDate IS NOT NULL AND :today < i.actualEndDate) OR (i.actualEndDate IS NULL AND (i.expectedEndDate IS NULL OR :today <= i.expectedEndDate)))',
-        { today: todayISO },
-      );
+    return found.map(TemporaryUnfitnessMapper.toDomain).filter((u) => u.isActiveAt(todayISO));
   }
 
   async remove(id: string): Promise<void> {

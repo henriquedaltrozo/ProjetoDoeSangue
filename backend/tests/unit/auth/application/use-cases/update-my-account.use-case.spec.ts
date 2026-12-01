@@ -20,6 +20,7 @@ describe('UpdateMyAccountUseCase', () => {
       env.eligibility,
       env.unitOfWork,
       env.verificationNotices,
+      env.logger,
     );
   });
 
@@ -42,7 +43,6 @@ describe('UpdateMyAccountUseCase', () => {
       currentPassword: 'password-correct',
     });
 
-    // O login só muda depois da confirmação: aqui e no doador, nada muda ainda.
     expect(out.email).toBe(user.email);
     expect(out.pendingEmail).toBe('nova@example.com');
     expect((await env.users.findById(user.id))?.email).toBe(user.email);

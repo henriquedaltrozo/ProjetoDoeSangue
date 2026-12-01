@@ -16,7 +16,8 @@ import type { ScheduleResultState } from '@/features/scheduling/pages/SchedulePa
 import { formatDateTime } from '@/shared/lib/format'
 import { useNow } from '@/shared/lib/useNow'
 import { usePageTitle } from '@/shared/lib/usePageTitle'
-import { type AppointmentDto, ASSESSMENT_NOTICE_LABEL } from '@/shared/types'
+import type { AppointmentDto } from '@/shared/types'
+import { AssessmentNoticeText } from '@/shared/ui/AssessmentNoticeText'
 import { Button } from '@/shared/ui/Button'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
 import { Card } from '@/shared/ui/Card'
@@ -32,9 +33,6 @@ const UPCOMING_STATUS: AppointmentDto['status'][] = ['ELIGIBILITY_CONFIRMED', 'C
 /** Mesma regra do back: o doador cancela antes do check-in e antes do horário. */
 const CANCELABLE_STATUS: AppointmentDto['status'][] = ['SCHEDULED', 'ELIGIBILITY_CONFIRMED', 'CONFIRMED']
 
-// Mesmo limite mínimo do back (CancelAppointmentDto#cancellationReason,
-// quando informado) - validar aqui evita mandar a requisição só para
-// receber 400 de volta quando o doador digita 1-2 caracteres.
 const REASON_MIN_LENGTH = 3
 
 export function MyAppointmentsPage() {
@@ -46,9 +44,6 @@ export function MyAppointmentsPage() {
   const confirm = useConfirmAttendance()
   const location = useLocation()
   const navigate = useNavigate()
-  // Resultado da avaliação do agendamento recém-criado (enviado pela SchedulePage). Fica guardado
-  // no estado da página e sai do histórico do navegador logo em seguida, para não reaparecer ao
-  // recarregar a página ou voltar a ela.
   const [scheduleResult, setScheduleResult] = useState(
     () => (location.state as ScheduleResultState | null)?.createdAppointment ?? null,
   )
@@ -57,7 +52,6 @@ export function MyAppointmentsPage() {
       navigate(location.pathname, { replace: true, state: null })
     }
   }, [location.state, location.pathname, navigate])
-  // Atualiza a cada minuto: "Confirmar presença" some quando o horário do agendamento passa.
   const now = useNow()
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const [reason, setReason] = useState('')
@@ -94,8 +88,6 @@ export function MyAppointmentsPage() {
     return <Spinner label="Carregando seus agendamentos..." />
   }
 
-  // Em aberto (por vir ou com check-in feito) primeiro; o resto vira histórico, do mais recente
-  // para o mais antigo. Assim cancelamentos de teste não empurram o agendamento ativo para baixo.
   const all = appointments.data ?? []
   const open = all.filter((a) => isOpenForDonor(a, now)).sort((a, b) => a.dateTime.localeCompare(b.dateTime))
   const history = all.filter((a) => !isOpenForDonor(a, now)).sort((a, b) => b.dateTime.localeCompare(a.dateTime))
@@ -117,7 +109,7 @@ export function MyAppointmentsPage() {
             {UPCOMING_STATUS.includes(appointment.status) &&
               appointment.eligibilityNotices.map((notice) => (
                 <p key={notice} className="mt-1 text-sm font-medium text-amber-700">
-                  {ASSESSMENT_NOTICE_LABEL[notice]}
+                  <AssessmentNoticeText notice={notice} />
                 </p>
               ))}
             {appointment.status === 'CANCELED' && appointment.cancellationReason && (
@@ -216,7 +208,6 @@ export function MyAppointmentsPage() {
       )}
 
       {history.length > 0 && (
-        // Histórico fechado por padrão: o que importa é o agendamento em aberto; os antigos só sob pedido.
         <section aria-labelledby="historico">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 id="historico" className="text-lg font-semibold text-slate-900">

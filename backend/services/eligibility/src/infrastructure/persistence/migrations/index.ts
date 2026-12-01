@@ -12,6 +12,10 @@ import { DonorReceiveAlerts1762800000000 } from './1762800000000-donor-receive-a
 import { DonorEmailVerified1763000000000 } from './1763000000000-donor-email-verified';
 import { ConsentTermAndLegalBasis1763200000000 } from './1763200000000-consent-term-and-legal-basis';
 import { EncryptDonorIdentity1763100000000 } from './1763100000000-encrypt-donor-identity';
+import { EncryptHealthData1763300000000 } from './1763300000000-encrypt-health-data';
+import { EraseBirthDate1763500000000 } from './1763500000000-erase-birth-date';
+import { RenameHasDonated1763600000000 } from './1763600000000-rename-has-donated';
+import { DropMedicalClearance1763700000000 } from './1763700000000-drop-medical-clearance';
 
 export const MIGRATIONS = [
   InitialSchema1759400000000,
@@ -28,4 +32,8 @@ export const MIGRATIONS = [
   DonorEmailVerified1763000000000,
   EncryptDonorIdentity1763100000000,
   ConsentTermAndLegalBasis1763200000000,
+  EncryptHealthData1763300000000,
+  EraseBirthDate1763500000000,
+  RenameHasDonated1763600000000,
+  DropMedicalClearance1763700000000,
 ];

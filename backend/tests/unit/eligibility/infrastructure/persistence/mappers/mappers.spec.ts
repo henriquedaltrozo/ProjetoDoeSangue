@@ -35,7 +35,6 @@ describe('mappers do eligibility', () => {
     const back = DonorMapper.toOrm(donor);
     expect(back).toBeInstanceOf(DonorOrmEntity);
     expect(back).toMatchObject({ id: 'd1', weightKg: 62.5, completeName: 'Maria', active: true });
-    // Os índices cegos (CPF e palavras do nome) acompanham os dados cifrados.
     expect(back.cpfIndex).toBe(cpfIndex('12345678901'));
     expect(back.nameIndexes).toEqual(nameWordIndexes('Maria'));
   });

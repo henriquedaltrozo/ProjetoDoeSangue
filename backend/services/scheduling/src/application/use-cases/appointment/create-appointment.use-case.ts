@@ -84,15 +84,15 @@ export class CreateAppointmentUseCase {
 
   /**
    * O doador agenda só para si e só depois de confirmar o e-mail (os avisos do agendamento vão para
-   * ele). A equipe (admin) agenda para qualquer doador. Token sem o claim (emitido antes da
-   * confirmação existir) conta como confirmado.
+   * ele). A equipe (admin) agenda para qualquer doador. Só o claim `emailVerified: true` libera: um
+   * token sem o claim conta como e-mail não confirmado.
    */
   private ensureCanScheduleFor(donorId: string, user: Actor): void {
     if (user.role === Role.ADMIN) return;
     if (user.donorId !== donorId) {
       throw new AccessDeniedError('Você só pode agendar para si mesmo.');
     }
-    if (user.emailVerified === false) {
+    if (user.emailVerified !== true) {
       throw new AccessDeniedError(
         'Confirme seu e-mail para agendar: use o link que enviamos ao seu endereço (na página inicial você pode pedir outro).',
       );
@@ -150,7 +150,6 @@ export class CreateAppointmentUseCase {
         donorId: appointment.donorId,
         origin: AssessmentSource.APPOINTMENT_VALIDATION,
         appointmentId: appointment.id,
-        // A idade conta no dia da doação, não no dia em que se agenda.
         donationDate: appointment.businessDay(),
       });
     } catch (err) {

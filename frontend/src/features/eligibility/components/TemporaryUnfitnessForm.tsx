@@ -41,7 +41,6 @@ export function TemporaryUnfitnessForm({ donorId, onRegistered, onCancel }: Temp
   const startDate = useWatch({ control, name: 'startDate' })
   const preset = TEMPORARY_REASONS.find((r) => r.id === reasonId)
 
-  // Escolher um motivo da lista preenche o texto e a categoria; "Outro" limpa o texto para digitar.
   useEffect(() => {
     if (preset) {
       setValue('reason', preset.label, { shouldValidate: true })
@@ -51,7 +50,6 @@ export function TemporaryUnfitnessForm({ donorId, onRegistered, onCancel }: Temp
     }
   }, [preset, reasonId, setValue])
 
-  // O fim previsto acompanha o prazo do motivo e a data de início (sem prazo fixo, fica em branco).
   useEffect(() => {
     if (!preset) return
     setValue('expectedEndDate', preset.duration && startDate ? expectedEndFor(startDate, preset.duration) : '')

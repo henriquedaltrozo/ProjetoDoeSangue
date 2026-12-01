@@ -1,10 +1,7 @@
 import { RefreshToken } from '@src/domain/entities/refresh-token';
 import { NotAuthenticatedError } from '@src/application/errors/application.errors';
 import { Environment, createEnvironment, seedUser } from '@test/support/fakes';
-import {
-  REUSE_GRACE_MS,
-  RefreshSessionUseCase,
-} from '@src/application/use-cases/refresh-session.use-case';
+import { RefreshSessionUseCase } from '@src/application/use-cases/refresh-session.use-case';
 
 describe('RefreshSessionUseCase', () => {
   let env: Environment;
@@ -83,26 +80,23 @@ describe('RefreshSessionUseCase', () => {
       }),
     );
 
-  it('reuso de um token revogado há mais que a tolerância encerra todas as sessões do usuário', async () => {
+  it('reuso de um token revogado encerra todas as sessões do usuário', async () => {
     await seedUser(env);
-    await seedToken({ revokedAt: new Date(env.clock.now().getTime() - REUSE_GRACE_MS - 1) });
+    await seedToken({ revokedAt: new Date(env.clock.now().getTime() - 60_000) });
     await seedOtherSession();
 
     await expect(useCase.execute('token-current')).rejects.toBeInstanceOf(NotAuthenticatedError);
 
     expect(env.refreshTokens.items.has('t-other')).toBe(false);
     expect(env.logger.notices[0]).toContain('Reuso de refresh token');
-    // Os tokens de acesso já emitidos também deixam de valer.
     expect(env.revocation.revoked.size).toBe(1);
 
-    // O mesmo token reapresentado depois só recebe 401: não dispara um segundo encerramento.
     await expect(useCase.execute('token-current')).rejects.toBeInstanceOf(NotAuthenticatedError);
     expect(env.logger.notices).toHaveLength(1);
   });
 
   it('cookie de uma sessão já encerrada (ex.: antes da troca de senha) não derruba a sessão nova', async () => {
     await seedUser(env);
-    // A troca de senha apagou o token antigo; depois dela o usuário entrou de novo (t-other).
     await seedOtherSession();
 
     await expect(useCase.execute('token-current')).rejects.toBeInstanceOf(NotAuthenticatedError);
@@ -111,14 +105,15 @@ describe('RefreshSessionUseCase', () => {
     expect(env.revocation.revoked.size).toBe(0);
   });
 
-  it('token rotacionado há poucos segundos (outra aba) só recebe 401, sem derrubar as outras sessões', async () => {
+  it('sem tolerância: um token rotacionado há poucos segundos também encerra todas as sessões', async () => {
     await seedUser(env);
     await seedToken({ revokedAt: new Date(env.clock.now().getTime() - 2_000) });
     await seedOtherSession();
 
     await expect(useCase.execute('token-current')).rejects.toBeInstanceOf(NotAuthenticatedError);
 
-    expect(env.refreshTokens.items.get('t-other')?.revokedAt).toBeNull();
+    expect(env.refreshTokens.items.has('t-other')).toBe(false);
+    expect(env.revocation.revoked.size).toBe(1);
   });
 
   it('duas renovações simultâneas com o mesmo token: só uma emite sessão', async () => {

@@ -26,7 +26,8 @@ export class RegisterTemporaryUnfitnessUseCase {
     input: RegisterTemporaryUnfitnessInput,
     actor: Actor,
   ): Promise<TemporaryUnfitnessOutput> {
-    await loadDonorOrFail(this.donors, donorId);
+    const donor = await loadDonorOrFail(this.donors, donorId);
+    donor.ensureActive();
     const created = await this.unfitness.create(
       TemporaryUnfitness.draft({
         donorId,

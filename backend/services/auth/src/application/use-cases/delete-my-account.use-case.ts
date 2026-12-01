@@ -29,7 +29,7 @@ import { USER_REPOSITORY, UserRepository } from '../ports/user.repository';
  *     lembretes, que levam nome e e-mail (idempotente);
  *  2. anonimiza o Donor no eligibility-service (idempotente, e os dados pessoais saem primeiro);
  *  3. pede ao notification-service, pela fila, que apague destinatário e texto dos e-mails já
- *     enviados (idempotente: um job por usuário);
+ *     enviados e tire o endereço da lista de bloqueados (idempotente: um job por usuário);
  *  4. aqui, numa única transação: anonimiza o User, apaga os refresh tokens e invalida os
  *     tokens de redefinição - ou tudo, ou nada.
  * Se um passo falhar, os seguintes não rodam e o pedido pode ser repetido: os passos já feitos,
@@ -88,7 +88,11 @@ export class DeleteMyAccountUseCase {
       await this.scheduling.cancelOpenAppointments(user.donorId);
       await this.eligibility.anonymizeDonor(user.donorId);
     }
-    await this.notifications.enqueueErasePersonalData(user.id, user.donorId);
+    await this.notifications.enqueueErasePersonalData(
+      user.id,
+      user.donorId,
+      user.pendingEmail ? [user.email, user.pendingEmail] : [user.email],
+    );
 
     user.anonymize(await this.hasher.hash(this.tokens.generateResetToken()));
     const when = this.clock.now();

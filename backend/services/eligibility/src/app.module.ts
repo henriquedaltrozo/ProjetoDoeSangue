@@ -27,9 +27,7 @@ import { UnsubscribeAlertsUseCase } from './application/use-cases/unsubscribe-al
 import { AlertsUnsubscribeController } from './presentation/http/controllers/alerts-unsubscribe.controller';
 import { EligibleAgainJob } from './infrastructure/jobs/eligible-again.job';
 import { ListUnfitnessUseCase } from './application/use-cases/list-unfitness.use-case';
-import { RegisterMedicalClearanceUseCase } from './application/use-cases/register-medical-clearance.use-case';
 import { RegisterTemporaryUnfitnessUseCase } from './application/use-cases/register-temporary-unfitness.use-case';
-import { RevokeMedicalClearanceUseCase } from './application/use-cases/revoke-medical-clearance.use-case';
 import { RegisterPermanentUnfitnessUseCase } from './application/use-cases/register-permanent-unfitness.use-case';
 import { RevokePermanentUnfitnessUseCase } from './application/use-cases/revoke-permanent-unfitness.use-case';
 import { InfrastructureModule } from './infrastructure.module';
@@ -67,8 +65,6 @@ const USE_CASES = [
   ListAuditUseCase,
   AssessEligibilityUseCase,
   EligibilityHistoryUseCase,
-  RegisterMedicalClearanceUseCase,
-  RevokeMedicalClearanceUseCase,
   RegisterPermanentUnfitnessUseCase,
   RevokePermanentUnfitnessUseCase,
 ];
@@ -91,10 +87,8 @@ const USE_CASES = [
     ),
     InfrastructureModule,
     SharedAuthModule,
-    // Limite por IP nas rotas públicas que o usam (ex.: descadastro dos avisos).
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 60 }]),
   ],
-  // Os internos vêm antes: `GET /donors/internal/...` precisa casar antes de `GET /donors/:id`.
   controllers: [
     InternalDonorsController,
     InternalEligibilityController,

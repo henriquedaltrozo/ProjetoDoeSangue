@@ -4,6 +4,7 @@ import {
   EligibilityResult,
   IneligibilityReason,
 } from '@shared/domain/enums';
+import { encryptedColumn, encryptedJsonColumn } from '@shared/infrastructure/persistence';
 import {
   Column,
   CreateDateColumn,
@@ -31,17 +32,21 @@ export class EligibilityAssessmentOrmEntity {
   @Column({ type: 'uuid', nullable: true })
   appointmentId: string | null;
 
-  @Column({ type: 'enum', enum: EligibilityResult })
+  /** Resultado, motivos, avisos e próxima data: dados de saúde, cifrados em repouso. */
+  @Column({
+    type: 'text',
+    transformer: encryptedColumn<EligibilityResult>({ parse: (raw) => raw as EligibilityResult }),
+  })
   result: EligibilityResult;
 
-  @Column({ type: 'jsonb', default: () => "'[]'" })
+  @Column({ type: 'text', transformer: encryptedJsonColumn<IneligibilityReason[]>() })
   reasons: IneligibilityReason[];
 
   /** Avisos de uma avaliação apta (ex.: levar o termo do responsável). */
-  @Column({ type: 'jsonb', default: () => "'[]'" })
+  @Column({ type: 'text', transformer: encryptedJsonColumn<AssessmentNotice[]>() })
   notices: AssessmentNotice[];
 
-  @Column({ type: 'date', nullable: true })
+  @Column({ type: 'text', nullable: true, transformer: encryptedColumn<string>() })
   nextEligibilityDate: string | null;
 
   @Column({ type: 'enum', enum: AssessmentSource })

@@ -1,6 +1,6 @@
 {
   "hipotese": "H1",
-  "executadoEm": "2026-11-17T11:37:01.544Z",
+  "executadoEm": "2026-12-01T01:56:26.937Z",
   "norma": "Portaria GM/MS nº 11.685, de 2 de julho de 2026 (Anexo IV-B da Portaria de Consolidação GM/MS nº 5/2017)",
   "requisitos": 12,
   "implementados": 10,
@@ -10,10 +10,10 @@
   "limiarPercentual": 80,
   "sustentada": true,
   "sensibilidade": {
-    "comExcecoesPorAvaliacaoMedica": {
-      "implementados": 11,
-      "total": 15,
-      "percentual": 73.3
+    "comExcecoes": {
+      "implementados": 10,
+      "total": 16,
+      "percentual": 62.5
     }
   },
   "itens": [

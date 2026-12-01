@@ -25,18 +25,18 @@ describe('LogoutUseCase', () => {
     );
   });
 
-  it('revoga o refresh token do usuário', async () => {
-    await useCase.execute('u-1', 'my-token');
+  it('revoga o refresh token apresentado (sem depender do token de acesso)', async () => {
+    await useCase.execute('my-token');
     expect(env.refreshTokens.items.get('t-1')?.revokedAt).toEqual(env.clock.now());
   });
 
   it('não faz nada sem refresh token', async () => {
-    await useCase.execute('u-1', undefined);
+    await useCase.execute(undefined);
     expect(env.refreshTokens.items.get('t-1')?.revokedAt).toBeNull();
   });
 
-  it('não revoga token de outro usuário', async () => {
-    await useCase.execute('u-2', 'my-token');
+  it('um token desconhecido não revoga nada', async () => {
+    await useCase.execute('outro-token');
     expect(env.refreshTokens.items.get('t-1')?.revokedAt).toBeNull();
   });
 });

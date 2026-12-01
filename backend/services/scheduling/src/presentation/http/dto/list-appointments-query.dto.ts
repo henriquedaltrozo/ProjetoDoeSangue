@@ -15,6 +15,11 @@ export class ListAppointmentsQueryDto {
   @IsUUID()
   collectionUnitId?: string;
 
+  @ApiPropertyOptional({ description: 'Só os agendamentos deste doador.' })
+  @IsOptional()
+  @IsUUID()
+  donorId?: string;
+
   @ApiPropertyOptional({
     example: '2026-09-15',
     description: 'Filtra agendamentos deste dia (horário de Brasília).',

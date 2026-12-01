@@ -7,9 +7,12 @@ export interface AuthSettings {
   readonly frontendUrl: string;
   /** Há provedor SMTP real configurado? */
   readonly smtpConfigured: boolean;
-  /**
-   * Rodando em produção (NODE_ENV=production)? Sem SMTP, o token de reset só volta na resposta da
-   * API fora de produção; em produção ele vai apenas para o log do serviço.
-   */
+  /** Rodando em produção (NODE_ENV=production)? Em produção o token de reset nunca volta na resposta. */
   readonly production: boolean;
+  /**
+   * Só para testes e demonstrações sem e-mail (EXPOSE_RESET_TOKEN=true): sem SMTP e fora de produção,
+   * o token de reset volta na resposta da API. Desligado por padrão: quem souber um e-mail não pode
+   * trocar a senha da conta só porque o serviço subiu sem NODE_ENV ou sem SMTP.
+   */
+  readonly exposeResetToken: boolean;
 }

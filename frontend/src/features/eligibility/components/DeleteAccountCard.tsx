@@ -32,8 +32,8 @@ export function DeleteAccountCard() {
         Excluir minha conta
       </h2>
       <p className="text-sm text-slate-600">
-        Seus dados pessoais (nome, CPF, telefone, e-mail) são anonimizados e você é desconectado na hora. A ação não
-        pode ser desfeita.
+        Seus dados pessoais (nome, CPF, data de nascimento, telefone, e-mail) são apagados ou anonimizados, seus
+        agendamentos em aberto são cancelados e você é desconectado na hora. A ação não pode ser desfeita.
       </p>
       <div className="sm:max-w-xs">
         <InputField

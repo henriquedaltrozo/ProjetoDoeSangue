@@ -27,8 +27,6 @@ export function RegisterAdminForm({ bootstrap = false }: RegisterAdminFormProps)
     formState: { errors, isDirty },
   } = useForm<RegisterAdminFormInput, unknown, RegisterAdminFormValues>({
     resolver: zodResolver(registerAdminSchema),
-    // Sem valores iniciais, o reset() depois do cadastro deixa os campos "alterados" (vazio ≠ undefined)
-    // e o aviso de sucesso, que só aparece com o formulário limpo, nunca era mostrado.
     defaultValues: { name: '', email: '', password: '', confirmPassword: '' },
   })
 

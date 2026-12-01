@@ -53,7 +53,6 @@ import { NotificationsProcessor } from './presentation/queue/notifications.proce
     ]),
     registerBullConnection(),
     registerNotificationsQueue(),
-    // Limite por IP no webhook do provedor de e-mail (rota pública).
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
   ],
   controllers: [NotificationsAdminController, MailEventsWebhookController],

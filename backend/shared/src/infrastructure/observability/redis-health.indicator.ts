@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HealthCheckError, HealthIndicator, HealthIndicatorResult } from '@nestjs/terminus';
 import Redis from 'ioredis';
+import { redisConnection } from '../config/redis-connection';
 
 /**
  * O `@nestjs/terminus` não tem indicador oficial para Redis (só para
@@ -19,8 +20,7 @@ export class RedisHealthIndicator extends HealthIndicator {
 
   async check(key = 'redis'): Promise<HealthIndicatorResult> {
     const client = new Redis({
-      host: this.config.get<string>('REDIS_HOST', 'localhost'),
-      port: this.config.get<number>('REDIS_PORT', 6379),
+      ...redisConnection(this.config),
       lazyConnect: true,
       maxRetriesPerRequest: 1,
       retryStrategy: () => null,

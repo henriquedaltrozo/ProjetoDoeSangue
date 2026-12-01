@@ -1,4 +1,3 @@
-// O eligibility só lança os erros de aplicação comuns.
 export {
   AccessDeniedError,
   ApplicationError,

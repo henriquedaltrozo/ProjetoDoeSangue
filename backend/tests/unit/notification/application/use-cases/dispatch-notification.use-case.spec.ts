@@ -21,6 +21,7 @@ describe('DispatchNotificationUseCase', () => {
           erasePersonalData: jest.fn(),
           purgeOlderThan: jest.fn(),
           listPage: jest.fn(),
+          recipientIndexesOf: jest.fn(),
           isErased: jest.fn().mockResolvedValue(false),
           wasSent: jest.fn(async (jobId: string, recipient: string) =>
             saved.some(
@@ -33,6 +34,7 @@ describe('DispatchNotificationUseCase', () => {
         },
         { warn: jest.fn(), error: jest.fn() },
         {
+          removeByIndexes: jest.fn(),
           reasonFor: jest.fn().mockResolvedValue(null),
           add: jest.fn(),
           remove: jest.fn(),
@@ -54,7 +56,6 @@ describe('DispatchNotificationUseCase', () => {
     donorId: 'donor-1',
     donorName: 'Fulano',
     recipientEmail: 'fulano@example.com',
-    // 13:00 UTC = 10:00 em Brasília: o e-mail precisa mostrar o horário do doador, não o do servidor.
     dateTime: '2026-10-10T13:00:00.000Z',
     collectionUnitName: 'Unidade Central',
   };
@@ -181,7 +182,6 @@ describe('DispatchNotificationUseCase', () => {
       subject: 'Campanha urgente: Precisamos de doadores O-',
       text: expect.stringContaining('Olá, Beto!\n\nEstoque crítico de O negativo.'),
       html: expect.stringContaining('Estoque crítico de O negativo.'),
-      // Cada doador recebe o próprio link de descadastro.
       headers: expect.objectContaining({
         'List-Unsubscribe': '<http://api.test/donors/alerts/unsubscribe?token=d2>',
       }),

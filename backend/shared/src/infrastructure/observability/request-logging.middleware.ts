@@ -12,6 +12,25 @@ export const REQUEST_ID_HEADER = 'x-request-id';
 const VALID_REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 
 /**
+ * Caminho que vai para o log: sem a query string (pode trazer dado pessoal, ex.: busca de doador por
+ * CPF) e com os segmentos que são e-mail (ex.: DELETE /notifications/suppressed/:email) trocados por
+ * `:email`.
+ */
+export function loggablePath(originalUrl: string): string {
+  return originalUrl
+    .split('?')[0]
+    .split('/')
+    .map((segment) => {
+      let decoded = segment;
+      try {
+        decoded = decodeURIComponent(segment);
+      } catch {}
+      return decoded.includes('@') ? ':email' : segment;
+    })
+    .join('/');
+}
+
+/**
  * Middleware Express **puro** (não um Interceptor do Nest) de propósito -
  * assim dá pra montar exatamente da mesma forma em qualquer main.ts,
  * inclusive no gateway. O gateway é um reverse proxy puro
@@ -63,8 +82,7 @@ export function createRequestLoggingMiddleware(serviceName: string): RequestHand
           logger.log({
             message: 'http_request',
             method: req.method,
-            // Sem a query string: ela pode trazer dado pessoal (ex.: busca de doador por CPF).
-            path: req.originalUrl.split('?')[0],
+            path: loggablePath(req.originalUrl),
             statusCode: res.statusCode,
             durationMs: Math.round(durationMs * 100) / 100,
           });

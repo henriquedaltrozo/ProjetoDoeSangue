@@ -10,7 +10,6 @@ import type {
 import type { UnfitnessCategory } from '../../domain/enums';
 import type { AccessAudit, AuditAction } from '../../domain/entities/access-audit';
 import type { EligibilityAssessment } from '../../domain/entities/assessment-eligibility';
-import { medicalClearanceValidUntil } from '../../domain/services/age-rules';
 import type { Donor } from '../../domain/entities/donor';
 import type { TemporaryUnfitness } from '../../domain/entities/temporary-unfitness';
 
@@ -39,11 +38,7 @@ export interface DonorOutput {
   readonly updatedAt: Date;
   readonly guardianName: string | null;
   readonly guardianConsentDeclared: boolean;
-  readonly donatedBefore60: boolean | null;
-  readonly regularDonorDeclared: boolean;
-  readonly medicalClearanceAt: string | null;
-  /** Último dia em que a avaliação médica vale (null sem avaliação). */
-  readonly medicalClearanceValidUntil: string | null;
+  readonly hasDonated: boolean | null;
   /** [LGPD] Quando o doador consentiu com o uso dos dados de saúde (null em cadastros antigos). */
   readonly healthDataConsentAt: Date | null;
   /** [LGPD] Versão do termo aceito e bases legais aplicadas no cadastro (null em cadastros antigos). */
@@ -115,12 +110,7 @@ export function toDonorOutput(entity: Donor): DonorOutput {
     updatedAt: entity.updatedAt,
     guardianName: entity.guardianName,
     guardianConsentDeclared: entity.guardianConsentDeclared,
-    donatedBefore60: entity.donatedBefore60,
-    regularDonorDeclared: entity.regularDonorDeclared,
-    medicalClearanceAt: entity.medicalClearanceAt,
-    medicalClearanceValidUntil: entity.medicalClearanceAt
-      ? medicalClearanceValidUntil(entity.medicalClearanceAt)
-      : null,
+    hasDonated: entity.hasDonated,
     healthDataConsentAt: entity.healthDataConsentAt,
     consentTermVersion: entity.consentTermVersion,
     healthDataLegalBasis: entity.healthDataLegalBasis,

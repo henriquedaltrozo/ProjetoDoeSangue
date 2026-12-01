@@ -61,7 +61,6 @@ describe('EXPECTED_ATTENDANCE_STATUS', () => {
 describe('isOpenForDonor', () => {
   it('em aberto: aguardando até o fim do dia do agendamento, ou com check-in feito', () => {
     expect(isOpenForDonor({ status: 'CONFIRMED', dateTime: inHours(5) }, NOW)).toBe(true)
-    // NOW é 09:00 em Brasília: 1 h atrás ainda é hoje, e o check-in vale o dia todo.
     expect(isOpenForDonor({ status: 'ELIGIBILITY_CONFIRMED', dateTime: inHours(-1) }, NOW)).toBe(true)
     expect(isOpenForDonor({ status: 'CHECKIN_PERFORMED', dateTime: inHours(-1) }, NOW)).toBe(true)
   })

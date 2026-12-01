@@ -29,6 +29,17 @@ function getKey(): Buffer {
       'DATA_ENCRYPTION_KEY não configurada - obrigatória para colunas criptografadas em repouso (ver .env.example).',
     );
   }
+  if (cachedKey?.raw === raw) {
+    return cachedKey.key;
+  }
+  const key = parseKey(raw);
+  cachedKey = { raw, key, ivKey: createHmac('sha256', key).update(IV_KEY_LABEL).digest() };
+  return key;
+}
+
+let cachedKey: { raw: string; key: Buffer; ivKey: Buffer } | undefined;
+
+function parseKey(raw: string): Buffer {
   if (/^[0-9a-fA-F]{64}$/.test(raw)) {
     return Buffer.from(raw, 'hex');
   }
@@ -98,8 +109,11 @@ export function encryptValue(plainText: string, deterministic = false): string {
  * Subchave usada só para derivar o IV determinístico (HMAC da chave principal com um rótulo): a
  * mesma chave não serve a dois algoritmos (HMAC e AES), boa prática de separação de chaves.
  */
+const IV_KEY_LABEL = 'doesangue:deterministic-iv:v1';
+
 function ivKey(key: Buffer): Buffer {
-  return createHmac('sha256', key).update('doesangue:deterministic-iv:v1').digest();
+  if (cachedKey?.key === key) return cachedKey.ivKey;
+  return createHmac('sha256', key).update(IV_KEY_LABEL).digest();
 }
 
 function deterministicIv(hmacKey: Buffer, plainText: string): Buffer {
@@ -141,8 +155,19 @@ export function decryptValue(value: string): string {
   );
 }
 
-/** Valor ainda no formato antigo (CBC)? Usado pelo script de migração. */
-export const legacyValue = (value: string): boolean => !value.startsWith(PREFIX_GCM);
+/** Coluna `text` com um booleano cifrado (gravado como "true"/"false" antes da cifra). */
+export const encryptedBooleanColumn = (): ValueTransformer =>
+  encryptedColumn<boolean>({
+    serialize: (value) => (value ? 'true' : 'false'),
+    parse: (raw) => raw === 'true',
+  });
+
+/** Coluna `text` com um valor JSON (ex.: lista de datas ou de motivos) cifrado por inteiro. */
+export const encryptedJsonColumn = <T>(): ValueTransformer =>
+  encryptedColumn<T>({
+    serialize: (value) => JSON.stringify(value),
+    parse: (raw) => JSON.parse(raw) as T,
+  });
 
 export function encryptedColumn<T = string>(
   options: EncryptedColumnOptions<T> = {},

@@ -17,8 +17,11 @@ export class AssessmentTypeOrmRepository implements AssessmentRepository {
     private readonly repo: Repository<EligibilityAssessmentOrmEntity>,
   ) {}
 
+  /** Os avisos são opcionais no domínio; a coluna cifrada não tem default, então vazio vira []. */
   async create(draft: NewEligibilityAssessment): Promise<EligibilityAssessment> {
-    const saved = await this.repo.save(this.repo.create(draft));
+    const saved = await this.repo.save(
+      this.repo.create({ ...draft, notices: draft.notices ?? [] }),
+    );
     return EligibilityAssessmentMapper.toDomain(saved);
   }
 

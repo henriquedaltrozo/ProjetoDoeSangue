@@ -10,7 +10,12 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import { DonorDeclarationsDto, IsCalendarDate } from '@shared/presentation/http';
+import {
+  DonorDeclarationsDto,
+  IsCalendarDate,
+  IsCpf,
+  IsOmittable,
+} from '@shared/presentation/http';
 
 /**
  * Campos que o próprio doador (ou um admin) pode corrigir depois do cadastro: dados pessoais, contato,
@@ -18,19 +23,21 @@ import { DonorDeclarationsDto, IsCalendarDate } from '@shared/presentation/http'
  * /auth/me); status e consentimento são do sistema e não são editáveis.
  */
 export class UpdateDonorDto extends DonorDeclarationsDto {
-  @ApiPropertyOptional({ description: '11 dígitos, sem máscara' })
-  @IsOptional()
+  @ApiPropertyOptional({
+    description: '11 dígitos, sem máscara, com os dígitos verificadores corretos',
+  })
+  @IsOmittable()
   @IsString()
-  @Matches(/^\d{11}$/, { message: 'O CPF deve ter exatamente 11 dígitos numéricos, sem máscara.' })
+  @IsCpf()
   cpf?: string;
 
   @ApiPropertyOptional({ example: '1995-04-12' })
-  @IsOptional()
+  @IsOmittable()
   @IsCalendarDate()
   birthDate?: string;
 
   @ApiPropertyOptional({ enum: Sex })
-  @IsOptional()
+  @IsOmittable()
   @IsEnum(Sex)
   sex?: Sex;
 
@@ -44,15 +51,14 @@ export class UpdateDonorDto extends DonorDeclarationsDto {
   phone?: string | null;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 300 })
-  @IsOptional()
+  @IsOmittable()
   @IsNumber()
-  // Mesma faixa do domínio (MIN/MAX_PLAUSIBLE_WEIGHT_KG), que também a confere.
   @Min(1, { message: 'Informe um peso válido.' })
   @Max(300, { message: 'Informe um peso válido.' })
   weightKg?: number;
 
   @ApiPropertyOptional({ enum: BloodType })
-  @IsOptional()
+  @IsOmittable()
   @IsEnum(BloodType)
   bloodType?: BloodType;
 
@@ -60,14 +66,14 @@ export class UpdateDonorDto extends DonorDeclarationsDto {
     example: '2026-05-10',
     description: 'Última doação (inclusive fora do sistema); não pode ser anterior à já registrada',
   })
-  @IsOptional()
+  @IsOmittable()
   @IsCalendarDate()
   lastDonationDate?: string;
 
   @ApiPropertyOptional({
     description: 'Aceita receber por e-mail avisos de campanhas e de quando pode doar de novo',
   })
-  @IsOptional()
+  @IsOmittable()
   @IsBoolean()
   receiveAlerts?: boolean;
 }

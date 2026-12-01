@@ -1,21 +1,22 @@
+import { IsOmittable } from '@shared/presentation/http';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsOptional, IsString, Length, MaxLength } from 'class-validator';
+import { IsEmail, IsString, Length, MaxLength } from 'class-validator';
 
 /** Troca de nome e/ou e-mail da própria conta. Trocar o e-mail exige a senha atual. */
 export class UpdateMeDto {
   @ApiPropertyOptional()
-  @IsOptional()
+  @IsOmittable()
   @IsString()
   @Length(3, 150)
   name?: string;
 
   @ApiPropertyOptional()
-  @IsOptional()
+  @IsOmittable()
   @IsEmail()
   email?: string;
 
   @ApiPropertyOptional({ description: 'Senha atual; obrigatória para trocar o e-mail' })
-  @IsOptional()
+  @IsOmittable()
   @IsString()
   @MaxLength(200)
   currentPassword?: string;

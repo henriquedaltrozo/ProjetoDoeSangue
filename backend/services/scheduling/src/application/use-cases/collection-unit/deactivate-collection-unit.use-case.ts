@@ -50,11 +50,9 @@ export class DeactivateCollectionUnitUseCase {
     const saved = await this.units.save(unit);
 
     const now = this.clock.now();
-    // Só os que ainda podem acontecer (antes do check-in, de hoje em diante), sem carregar o histórico.
     const upcoming = await this.appointments.listUpcomingByUnit(id, now);
     for (const appointment of upcoming) {
       appointment.cancel(now, true, UNIT_DEACTIVATED_REASON);
-      // O doador é avisado por e-mail (outbox, na mesma transação do cancelamento).
       const canceled = await this.unitOfWork.run(async (tx) => {
         const updated = await tx.appointments.save(appointment);
         await tx.outbox.create(
@@ -63,7 +61,6 @@ export class DeactivateCollectionUnitUseCase {
             donorId: updated.donorId,
             collectionUnitId: updated.collectionUnitId,
             dateTime: updated.dateTime,
-            reason: UNIT_DEACTIVATED_REASON,
             canceledByStaff: true,
           }),
         );

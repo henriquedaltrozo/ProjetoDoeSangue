@@ -7,6 +7,7 @@ import {
   NotificationLogRepository,
 } from '../ports/notification-log.repository';
 import { SUPPRESSION_LIST, type SuppressionList } from '../ports/suppression-list.port';
+import { ERASED_MARKER } from '../use-cases/erase-personal-data.use-case';
 import { redactTokens } from '../templates/notification-templates';
 import { NotificationStatus } from '../../domain/enums';
 
@@ -52,25 +53,20 @@ export class EmailNotifier {
    * do mesmo job, caso em que não reenvia) e `false` se o envio falhou.
    */
   async send(data: NotificationData): Promise<boolean> {
-    // [LGPD] O titular excluiu a conta depois de o e-mail entrar na fila: não envia nem grava.
     if (await this.logs.isErased(data.donorId ?? null, data.userId ?? null)) {
       return true;
     }
     if (data.jobId && (await this.logs.wasSent(data.jobId, data.recipient))) {
       return true;
     }
-    // Nenhum token de link (confirmação de presença, redefinição de senha, sair da lista) vai para o
-    // registro: quem lê o banco não pode agir em nome do destinatário.
     const log = NotificationLog.byEmail({
       ...data,
       loggedMessage: redactTokens(data.loggedMessage ?? data.message),
     });
-    // Endereço que devolveu e-mail ou marcou como spam: não envia (insistir prejudica a reputação
-    // do remetente) e não pede nova tentativa. Fica no registro como SUPPRESSED.
     const blocked = await this.suppression.reasonFor(data.recipient);
     if (blocked) {
       log.markSuppressed(blocked);
-      await this.logs.save(log);
+      await this.saveRespectingErasure(log, data);
       return true;
     }
     try {
@@ -88,7 +84,22 @@ export class EmailNotifier {
         `Falha ao enviar "${data.subject}" para ${maskEmail(data.recipient)}: ${maskEmailsIn(reason)}`,
       );
     }
-    await this.logs.save(log);
+    await this.saveRespectingErasure(log, data);
     return log.status === NotificationStatus.SENT;
+  }
+
+  /**
+   * [LGPD] A exclusão do titular pode chegar entre a checagem do início de `send` e a gravação do
+   * registro (ex.: um job que já estava sendo processado quando a conta foi excluída). A exclusão
+   * marca o titular antes de apagar os registros, então conferir de novo depois de gravar fecha a
+   * janela: se ele foi marcado nesse meio-tempo, este registro também é apagado.
+   */
+  private async saveRespectingErasure(log: NotificationLog, data: NotificationData): Promise<void> {
+    await this.logs.save(log);
+    const donorId = data.donorId ?? null;
+    const userId = data.userId ?? null;
+    if (await this.logs.isErased(donorId, userId)) {
+      await this.logs.erasePersonalData((userId ?? donorId) as string, donorId, ERASED_MARKER);
+    }
   }
 }

@@ -1,7 +1,7 @@
 import { emailIndex } from '@shared/infrastructure/persistence';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import type {
   SuppressedRecipient,
   SuppressionList,
@@ -30,6 +30,11 @@ export class SuppressionListTypeOrmRepository implements SuppressionList {
 
   async remove(email: string): Promise<boolean> {
     return ((await this.repo.delete({ emailIndex: emailIndex(email) })).affected ?? 0) > 0;
+  }
+
+  async removeByIndexes(indexes: string[]): Promise<number> {
+    if (indexes.length === 0) return 0;
+    return (await this.repo.delete({ emailIndex: In(indexes) })).affected ?? 0;
   }
 
   async list(limit: number): Promise<SuppressedRecipient[]> {

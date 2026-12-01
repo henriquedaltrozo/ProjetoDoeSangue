@@ -29,10 +29,6 @@ export function buildTypeOrmOptions(
 ): TypeOrmModuleOptions {
   const nodeEnv = config.get<string>('NODE_ENV', 'development');
   const synchronize = config.get<string>('DB_SYNCHRONIZE') === 'true';
-  // Cada serviço tem o seu banco: `<SCHEMA>_DB_*` (ex.: AUTH_DB_DATABASE) tem
-  // prioridade sobre o `DB_*` genérico, o que permite rodar vários serviços
-  // no mesmo processo/ambiente (testes, desenvolvimento local) cada um no
-  // seu banco. Nos containers, cada serviço recebe só o `DB_*` do seu banco.
   const prefix = schema.toUpperCase();
   const db = <T extends string | number>(key: string, fallback: T): T =>
     config.get<T>(`${prefix}_${key}`) ?? config.get<T>(key, fallback);

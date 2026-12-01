@@ -12,7 +12,13 @@ export const NOW = new Date('2026-09-10T12:00:00.000Z');
 export const hoursFromNow = (hours: number): Date => new Date(NOW.getTime() + hours * 3_600_000);
 
 export function donor(donorId: string): Actor {
-  return { sub: 'user-1', email: 'donor@example.com', role: Role.DONOR, donorId };
+  return {
+    sub: 'user-1',
+    email: 'donor@example.com',
+    role: Role.DONOR,
+    donorId,
+    emailVerified: true,
+  };
 }
 
 export function admin(): Actor {

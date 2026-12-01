@@ -37,7 +37,6 @@ export class BusinessErrorsFilter implements ExceptionFilter<ApplicationError | 
   private readonly mapping: ErrorStatusMapping;
 
   constructor(serviceMapping: ErrorStatusMapping = []) {
-    // Os específicos do serviço vêm antes: podem refinar uma classe comum.
     this.mapping = [...serviceMapping, ...COMMON_ERROR_STATUS];
   }
 

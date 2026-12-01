@@ -54,7 +54,6 @@ export class CancelAppointmentUseCase {
           donorId: updated.donorId,
           collectionUnitId: updated.collectionUnitId,
           dateTime: updated.dateTime,
-          reason: updated.cancellationReason,
           canceledByStaff: byStaff,
         }),
       );

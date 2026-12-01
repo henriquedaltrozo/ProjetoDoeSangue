@@ -37,11 +37,9 @@ export class DeactivateAdminUseCase {
         const active = admin.active ? await users.countAdminsActive() : 0;
         admin.deactivate(active);
         await users.save(admin);
-        // Encerra as sessões: senão, ao ser reativado, os refresh tokens antigos voltariam a valer.
         await refreshTokens.deleteUserTokens(admin.id);
         return toUserOutput(admin);
       });
-      // O admin desativado perde o acesso já, não só quando o token de acesso expirar.
       await this.revocation.revokeUser(id, this.clock.now());
       return output;
     } catch (err) {

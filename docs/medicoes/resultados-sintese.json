@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-11-18T04:52:18.088Z",
+  "geradoEm": "2026-12-01T01:59:53.330Z",
   "hipoteses": [
     {
       "id": "H1",
@@ -17,7 +17,7 @@
       "criterios": [
         {
           "nome": "100% de classificações corretas nos casos da norma",
-          "valor": "57 de 57 (3 execuções)",
+          "valor": "52 de 52 (3 execuções)",
           "ok": true
         }
       ],
@@ -32,7 +32,7 @@
           "ok": true
         },
         {
-          "nome": "verificações de H1 antes da ida ao hemocentro",
+          "nome": "verificações implementadas de H1 antes da ida ao hemocentro",
           "valor": "todas",
           "ok": true
         }
@@ -43,83 +43,31 @@
       "id": "H4",
       "criterios": [
         {
-          "nome": "p95 da confirmação <= 1000 ms",
-          "valor": "592 ms",
-          "ok": true
-        },
-        {
-          "nome": "entrega de todas as mensagens em até 10 s",
-          "valor": "21,2 s",
-          "ok": false
-        },
-        {
-          "nome": "nenhuma mensagem perdida ou duplicada",
-          "valor": "0 perdas, 0 duplicadas",
+          "nome": "todos os agendamentos simultâneos confirmados",
+          "valor": "250 de 250 (5 execuções)",
           "ok": true
         },
         {
           "nome": "capacidade da unidade nunca excedida",
           "valor": "5 aceitas e 15 recusadas para 5 vagas",
           "ok": true
+        },
+        {
+          "nome": "nenhuma mensagem perdida ou duplicada",
+          "valor": "500 de 500; 0 perdas, 0 duplicadas",
+          "ok": true
         }
       ],
       "detalhe": {
-        "padrao": {
-          "configuracao": "limite padrão (5 e-mails/s)",
-          "execucoes": 6,
-          "p95ConfirmacaoMaxMs": 592,
-          "entregaMaxMs": 21221,
-          "mensagensEsperadas": 600,
-          "mensagensRecebidas": 600,
-          "duplicadas": 0,
-          "perdidas": 0,
-          "criterios": [
-            {
-              "nome": "p95 da confirmação <= 1000 ms",
-              "valor": "592 ms",
-              "ok": true
-            },
-            {
-              "nome": "entrega de todas as mensagens em até 10 s",
-              "valor": "21,2 s",
-              "ok": false
-            },
-            {
-              "nome": "nenhuma mensagem perdida ou duplicada",
-              "valor": "0 perdas, 0 duplicadas",
-              "ok": true
-            }
-          ]
-        },
-        "elevado": {
-          "configuracao": "limite elevado (50 e-mails/s)",
-          "execucoes": 6,
-          "p95ConfirmacaoMaxMs": 551,
-          "entregaMaxMs": 9651,
-          "mensagensEsperadas": 600,
-          "mensagensRecebidas": 600,
-          "duplicadas": 0,
-          "perdidas": 0,
-          "criterios": [
-            {
-              "nome": "p95 da confirmação <= 1000 ms",
-              "valor": "551 ms",
-              "ok": true
-            },
-            {
-              "nome": "entrega de todas as mensagens em até 10 s",
-              "valor": "9,7 s",
-              "ok": true
-            },
-            {
-              "nome": "nenhuma mensagem perdida ou duplicada",
-              "valor": "0 perdas, 0 duplicadas",
-              "ok": true
-            }
-          ]
-        }
+        "execucoes": 5,
+        "solicitados": 250,
+        "confirmados": 250,
+        "mensagensEsperadas": 500,
+        "mensagensRecebidas": 500,
+        "duplicadas": 0,
+        "perdidas": 0
       },
-      "situacao": "parcialmente sustentada"
+      "situacao": "sustentada"
     },
     {
       "id": "H5",

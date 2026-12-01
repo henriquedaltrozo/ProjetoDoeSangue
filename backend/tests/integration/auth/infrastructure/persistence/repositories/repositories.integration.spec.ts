@@ -142,7 +142,6 @@ describe('repositórios de auth (Postgres)', () => {
       await users.save(user);
       const loginCopy = await users.findById(user.id);
 
-      // Enquanto o login confere a senha, a conta é desativada e a senha trocada.
       const concurrent = await users.findById(user.id);
       concurrent?.changePassword('hash-novo');
       concurrent?.deactivate(2);
@@ -238,7 +237,7 @@ describe('repositórios de auth (Postgres)', () => {
 
       expect((await refreshTokens.findByHash('hash-a'))?.isValid(NOW)).toBe(true);
 
-      await refreshTokens.revokeByHash(user.id, 'hash-a', NOW);
+      await refreshTokens.revokeByHash('hash-a', NOW);
 
       expect((await refreshTokens.findByHash('hash-a'))?.isValid(NOW)).toBe(false);
       expect((await refreshTokens.findByHash('hash-b'))?.isValid(NOW)).toBe(true);
@@ -254,7 +253,7 @@ describe('repositórios de auth (Postgres)', () => {
       await refreshTokens.save(issue(user.id, 'u2'));
       await refreshTokens.save(issue(other.id, 'o1'));
 
-      await refreshTokens.revokeByHash(user.id, 'u2', NOW);
+      await refreshTokens.revokeByHash('u2', NOW);
 
       await refreshTokens.deleteUserTokens(user.id);
 
@@ -307,12 +306,10 @@ describe('repositórios de auth (Postgres)', () => {
       const lease = new Date(Date.now() + 60_000);
       const [claimed] = await notices.claimDue(10, lease);
       expect(claimed.payload).toEqual(payload);
-      // No banco o corpo (nome, e-mail, links com token) fica cifrado por inteiro.
       const [stored] = await db.dataSource.query('SELECT payload FROM auth.account_notices');
       expect(stored.payload).toEqual({ sealed: expect.stringMatching(/^gcm:/) });
       expect(JSON.stringify(stored.payload)).not.toContain('ana@example.com');
       expect(claimed.attempts).toBe(0);
-      // Reservado: outra instância não pega o mesmo aviso até o vencimento.
       expect(await notices.claimDue(10, lease)).toEqual([]);
 
       await notices.reschedule(claimed.id, 1, new Date(Date.now() - 1_000), 'Redis fora');

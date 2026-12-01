@@ -1,5 +1,3 @@
-// Apoio de h1-cobertura.js, h2-correcao.js e contagem-testes.js: executa o Jest de um pacote e lê o resultado.
-// Não depende de banco, Redis nem dos serviços em execução.
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -19,7 +17,7 @@ function executarJest(cwd, argsExtras = []) {
   const saida = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'jest-')), 'resultado.json');
   const r = spawnSync('pnpm', ['exec', 'jest', '--silent', '--json', `--outputFile=${saida}`, ...argsExtras], {
     cwd,
-    shell: true, // pnpm é pnpm.cmd no Windows
+    shell: true,
     encoding: 'utf8',
     env: { ...process.env, CI: 'true' },
   });
@@ -36,7 +34,7 @@ function casosDaNorma(jsonJest) {
   return arquivo.assertionResults.map((a) => ({
     grupo: a.ancestorTitles.join(' / ').replace(/^Norma - /, ''),
     titulo: a.title,
-    status: a.status, // passed | failed
+    status: a.status,
   }));
 }
 

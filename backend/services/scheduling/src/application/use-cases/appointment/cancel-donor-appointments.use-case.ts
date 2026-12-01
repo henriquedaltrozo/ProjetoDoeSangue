@@ -21,8 +21,8 @@ const OPEN_STATES = [
 
 /**
  * [interno] Cancela todos os agendamentos ainda não encerrados de um doador, libera as vagas e remove
- * os lembretes da fila (que levam nome e e-mail). Chamado pelo auth-service antes de anonimizar a
- * conta. Idempotente: repetir não muda nada. Devolve quantos foram cancelados.
+ * os lembretes da fila (que levam nome e e-mail). Nos já encerrados, apaga o motivo do cancelamento, que é
+ * texto livre. Chamado pelo auth-service antes de anonimizar a conta. Idempotente: repetir não muda nada. Devolve quantos foram cancelados.
  */
 export class CancelDonorAppointmentsUseCase {
   static readonly inject = [
@@ -40,9 +40,18 @@ export class CancelDonorAppointmentsUseCase {
   ) {}
 
   async execute(donorId: string): Promise<{ canceled: number }> {
-    const open = (await this.appointments.listByDonor(donorId)).filter((a) =>
-      OPEN_STATES.includes(a.status),
+    const all = await this.appointments.listByDonor(donorId);
+    const open = all.filter((a) => OPEN_STATES.includes(a.status));
+    const withReason = all.filter(
+      (a) =>
+        !open.includes(a) &&
+        a.cancellationReason !== null &&
+        a.cancellationReason !== ACCOUNT_DELETION_REASON,
     );
+    for (const appointment of withReason) {
+      appointment.eraseCancellationReason();
+      await this.appointments.save(appointment);
+    }
     for (const appointment of open) {
       appointment.cancel(this.clock.now(), true, ACCOUNT_DELETION_REASON);
       const saved = await this.appointments.save(appointment);

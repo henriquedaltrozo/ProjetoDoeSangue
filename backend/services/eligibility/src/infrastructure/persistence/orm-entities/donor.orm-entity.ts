@@ -1,5 +1,9 @@
 import { Sex, BloodType } from '@shared/domain/enums';
-import { encryptedColumn } from '@shared/infrastructure/persistence';
+import {
+  encryptedBooleanColumn,
+  encryptedColumn,
+  encryptedJsonColumn,
+} from '@shared/infrastructure/persistence';
 import {
   Column,
   CreateDateColumn,
@@ -41,11 +45,12 @@ export class DonorOrmEntity {
   @Column({ type: 'varchar', length: 64, unique: true })
   cpfIndex: string;
 
-  /** AAAA-MM-DD, cifrado em repouso (com o CPF e o nome, identifica a pessoa). */
-  @Column({ type: 'text', transformer: encryptedColumn<string>() })
-  birthDate: string;
+  /** AAAA-MM-DD, cifrado em repouso (com o CPF e o nome, identifica a pessoa). Nula na conta excluída. */
+  @Column({ type: 'text', nullable: true, transformer: encryptedColumn<string>() })
+  birthDate: string | null;
 
-  @Column({ type: 'enum', enum: Sex })
+  /** Cifrado em repouso: o sexo decide o intervalo e o limite anual, e o motor o lê só no código. */
+  @Column({ type: 'text', transformer: encryptedColumn<Sex>({ parse: (raw) => raw as Sex }) })
   sex: Sex;
 
   /** Opcional: informado pelo doador no perfil, se quiser. */
@@ -68,32 +73,36 @@ export class DonorOrmEntity {
   weightKg: number;
 
   /**
-   * Dado de saúde - cifrado em repouso com IV determinístico: o
-   * eligibility-service filtra doadores por tipo sanguíneo exato em
-   * `listContacts` (campanhas de urgência), então o texto cifrado precisa
-   * ser igual para o mesmo valor (ver `encryptedColumn`, opção
-   * `deterministic`, para o trade-off aceito nisso).
+   * Dado de saúde - cifrado em repouso com IV aleatório: o mesmo tipo gera textos cifrados
+   * diferentes, então a distribuição dos tipos não aparece no banco. O filtro por tipo das
+   * campanhas urgentes usa `bloodTypeIndex`.
    */
   @Column({
     type: 'varchar',
     length: 255,
     nullable: true,
-    transformer: encryptedColumn<BloodType>({
-      deterministic: true,
-      parse: (raw) => raw as BloodType,
-    }),
+    transformer: encryptedColumn<BloodType>({ parse: (raw) => raw as BloodType }),
   })
   bloodType: BloodType | null;
 
-  @Index()
-  @Column({ type: 'date', nullable: true })
+  /** Índice cego (HMAC) do tipo sanguíneo, mantido junto com `bloodType` (ver DonorMapper). */
+  @Index('IDX_donors_blood_type_index')
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  bloodTypeIndex: string | null;
+
+  /** AAAA-MM-DD, cifrado em repouso (dado de saúde: histórico de doações). */
+  @Column({ type: 'text', nullable: true, transformer: encryptedColumn<string>() })
   lastDonationAt: string | null;
 
-  /** Datas das doações dos últimos 12 meses (limite anual de doações da Portaria 11.685/2026). */
-  @Column({ type: 'jsonb', default: () => "'[]'" })
+  /**
+   * Datas das doações dos últimos 12 meses (limite anual de doações da Portaria 11.685/2026),
+   * cifradas em repouso como uma lista JSON.
+   */
+  @Column({ type: 'text', transformer: encryptedJsonColumn<string[]>() })
   donationDates: string[];
 
-  @Column({ type: 'boolean', default: false })
+  /** Dado de saúde (inaptidão definitiva registrada) - cifrado em repouso. */
+  @Column({ type: 'text', transformer: encryptedBooleanColumn() })
   permanentUnfit: boolean;
 
   /** Dado de saúde (texto livre) - cifrado em repouso. */
@@ -107,22 +116,13 @@ export class DonorOrmEntity {
   @Column({ type: 'text', nullable: true, transformer: encryptedColumn<string>() })
   guardianName: string | null;
 
-  @Column({ type: 'boolean', default: false })
+  /** Declarações do doador (idade e histórico de doações) - cifradas em repouso. */
+  @Column({ type: 'text', transformer: encryptedBooleanColumn() })
   guardianConsentDeclared: boolean;
 
-  /** Declarou ter doado antes dos 60 anos (null = não respondeu). */
-  @Column({ type: 'boolean', nullable: true })
-  donatedBefore60: boolean | null;
-
-  @Column({ type: 'boolean', default: false })
-  regularDonorDeclared: boolean;
-
-  /** Avaliação médica favorável para doar com 70 anos ou mais. */
-  @Column({ type: 'date', nullable: true })
-  medicalClearanceAt: string | null;
-
-  @Column({ type: 'uuid', nullable: true })
-  medicalClearanceBy: string | null;
+  /** Declarou se já doou alguma vez (null = não respondeu). */
+  @Column({ type: 'text', nullable: true, transformer: encryptedBooleanColumn() })
+  hasDonated: boolean | null;
 
   /** [LGPD] Quando o doador consentiu com o uso dos dados de saúde (null em cadastros antigos). */
   @Column({ type: 'timestamptz', nullable: true })

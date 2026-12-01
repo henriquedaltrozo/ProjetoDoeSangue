@@ -32,8 +32,6 @@ export class MailEventsWebhookController {
     private readonly config: ConfigService,
   ) {}
 
-  // Pública: limitada por IP. O provedor manda muitos eventos de poucos IPs, então o limite é folgado
-  // (300/min); o segredo na URL é o que protege de verdade.
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 300, ttl: 60_000 } })
   @Post('mail')

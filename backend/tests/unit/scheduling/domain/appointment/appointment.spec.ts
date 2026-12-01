@@ -101,7 +101,6 @@ describe('Appointment', () => {
     });
 
     it('businessDay devolve o dia de calendário em Brasília, não em UTC', () => {
-      // 23h30 UTC de 15/09 = 20h30 de 15/09 em Brasília; 01h30 UTC de 16/09 = 22h30 de 15/09.
       expect(oneAppointment({ dateTime: new Date('2026-09-15T23:30:00.000Z') }).businessDay()).toBe(
         '2026-09-15',
       );
@@ -199,13 +198,52 @@ describe('Appointment', () => {
   });
 
   describe('makeCheckin', () => {
-    // NOW = 12:00Z de 10/09 (09:00 em Brasília); o agendamento às 14:00Z é no mesmo dia.
+    const ADULT = { notices: [], guardianConsentChecked: false, staffId: 'admin-1' };
+    const MINOR = { ...ADULT, notices: [AssessmentNotice.BRING_GUARDIAN_CONSENT] };
+
+    it('menor de 18: sem a conferência do termo, recusa e não muda nada', () => {
+      const appointment = oneAppointment({ dateTime: inHours(2) });
+
+      expect(() => appointment.makeCheckin(NOW, MINOR)).toThrow(/confira o termo de consentimento/);
+      expect(appointment.status).toBe(AppointmentStatus.ELIGIBILITY_CONFIRMED);
+      expect(appointment.checkinAt).toBeNull();
+      expect(appointment.guardianConsentCheckedAt).toBeNull();
+    });
+
+    it('menor de 18: com a conferência, guarda quando e quem conferiu', () => {
+      const appointment = oneAppointment({ dateTime: inHours(2) });
+
+      appointment.makeCheckin(NOW, { ...MINOR, guardianConsentChecked: true });
+
+      expect(appointment.status).toBe(AppointmentStatus.CHECKIN_PERFORMED);
+      expect(appointment.guardianConsentCheckedAt).toBe(NOW);
+      expect(appointment.guardianConsentCheckedBy).toBe('admin-1');
+    });
+
+    it('maior de idade: não registra conferência, mesmo se marcada', () => {
+      const appointment = oneAppointment({ dateTime: inHours(2) });
+
+      appointment.makeCheckin(NOW, { ...ADULT, guardianConsentChecked: true });
+
+      expect(appointment.guardianConsentCheckedAt).toBeNull();
+      expect(appointment.guardianConsentCheckedBy).toBeNull();
+    });
+
+    it('requireGuardianConsent acrescenta o aviso uma vez só, e só quando a reavaliação o traz', () => {
+      const appointment = oneAppointment();
+
+      expect(appointment.requireGuardianConsent([])).toBe(false);
+      expect(appointment.requireGuardianConsent(MINOR.notices)).toBe(true);
+      expect(appointment.requireGuardianConsent(MINOR.notices)).toBe(false);
+      expect(appointment.eligibilityNotices).toEqual(MINOR.notices);
+    });
+
     it.each([AppointmentStatus.ELIGIBILITY_CONFIRMED, AppointmentStatus.CONFIRMED])(
       '%s -> CHECKIN_PERFORMED, gravando o instante',
       (status) => {
         const appointment = oneAppointment({ status, dateTime: inHours(2) });
 
-        appointment.makeCheckin(NOW);
+        appointment.makeCheckin(NOW, ADULT);
 
         expect(appointment.status).toBe(AppointmentStatus.CHECKIN_PERFORMED);
         expect(appointment.checkinAt).toBe(NOW);
@@ -217,7 +255,7 @@ describe('Appointment', () => {
       (status) => {
         const appointment = oneAppointment({ status, dateTime: inHours(2) });
 
-        expect(() => appointment.makeCheckin(NOW)).toThrow(
+        expect(() => appointment.makeCheckin(NOW, ADULT)).toThrow(
           new BusinessRuleError('O agendamento não está em um estado que permita check-in.'),
         );
         expect(appointment.checkinAt).toBeNull();
@@ -225,21 +263,18 @@ describe('Appointment', () => {
     );
 
     it('só no dia do agendamento (horário de Brasília), mesmo antes ou depois do horário', () => {
-      // Atrasado, ainda no mesmo dia: pode.
-      expect(() => oneAppointment({ dateTime: inHours(-2) }).makeCheckin(NOW)).not.toThrow();
-      // Amanhã: ainda não.
-      expect(() => oneAppointment({ dateTime: inHours(30) }).makeCheckin(NOW)).toThrow(
+      expect(() => oneAppointment({ dateTime: inHours(-2) }).makeCheckin(NOW, ADULT)).not.toThrow();
+      expect(() => oneAppointment({ dateTime: inHours(30) }).makeCheckin(NOW, ADULT)).toThrow(
         new BusinessRuleError('O check-in só pode ser feito no dia do agendamento (11/09/2026).'),
       );
-      // Ontem: não (o certo é marcar o não comparecimento).
-      expect(() => oneAppointment({ dateTime: inHours(-24) }).makeCheckin(NOW)).toThrow(
+      expect(() => oneAppointment({ dateTime: inHours(-24) }).makeCheckin(NOW, ADULT)).toThrow(
         BusinessRuleError,
       );
     });
 
     it('usa o dia de Brasília: 22h de 10/09 (01:00Z de 11/09) ainda é 10/09', () => {
       const appointment = oneAppointment({ dateTime: new Date('2026-09-11T01:00:00.000Z') });
-      expect(() => appointment.makeCheckin(NOW)).not.toThrow();
+      expect(() => appointment.makeCheckin(NOW, ADULT)).not.toThrow();
     });
   });
 
@@ -399,7 +434,6 @@ describe('Appointment', () => {
       const open = (status: AppointmentStatus, hours: number) =>
         oneAppointment({ status, dateTime: inHours(hours) }).isOpenForDonor(NOW);
       expect(open(AppointmentStatus.CONFIRMED, 5)).toBe(true);
-      // NOW é 09:00 em Brasília: 1 h atrás ainda é hoje (o check-in vale o dia todo); ontem, não.
       expect(open(AppointmentStatus.CONFIRMED, -1)).toBe(true);
       expect(open(AppointmentStatus.CONFIRMED, -10)).toBe(false);
       expect(open(AppointmentStatus.CHECKIN_PERFORMED, -1)).toBe(true);
@@ -424,6 +458,8 @@ describe('Appointment', () => {
         'cancellationReason',
         'confirmedAt',
         'checkinAt',
+        'guardianConsentCheckedAt',
+        'guardianConsentCheckedBy',
         'completedAt',
         'createdAt',
         'updatedAt',

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAdmins } from '@/features/auth'
 import { useDonorNames } from '@/features/eligibility'
 import { AppointmentStatusBadge } from '@/features/scheduling/components/AppointmentStatusBadge'
+import { GuardianCheckinPrompt } from '@/features/scheduling/components/GuardianCheckinPrompt'
 import {
   useAdminAppointments,
   useAllUnits,
@@ -20,7 +22,12 @@ import { unitLabel } from '@/features/scheduling/lib/units'
 import { businessDate, formatDateTime } from '@/shared/lib/format'
 import { useNow } from '@/shared/lib/useNow'
 import { usePageTitle } from '@/shared/lib/usePageTitle'
-import { APPOINTMENT_STATUS_LABEL, APPOINTMENT_STATUSES, type AppointmentStatus } from '@/shared/types'
+import {
+  type AdminAppointmentDto,
+  APPOINTMENT_STATUS_LABEL,
+  APPOINTMENT_STATUSES,
+  type AppointmentStatus,
+} from '@/shared/types'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
@@ -38,15 +45,17 @@ const STAFF_CANCELABLE_STATUS: AppointmentStatus[] = [
   'CHECKIN_PERFORMED',
 ]
 
+const needsGuardianTerm = (appointment: AdminAppointmentDto) =>
+  appointment.eligibilityNotices.includes('BRING_GUARDIAN_CONSENT')
+
+type AskedAction = 'cancel' | 'noShow' | 'checkin'
+
 export function AdminAppointmentsPage() {
   usePageTitle('Agendamentos')
   const [status, setStatus] = useState<AppointmentStatus | ''>('')
   const [collectionUnitId, setCollectionUnitId] = useState('')
-  // Começa no dia de hoje (Brasília): é o que a unidade precisa na recepção, e não carrega o
-  // histórico inteiro a cada minuto. Limpar o campo mostra todos os dias.
   const [date, setDate] = useState(() => businessDate())
 
-  // Lista completa (inclui desativadas): agendamentos antigos podem ser de uma unidade já desativada.
   const units = useAllUnits()
   const appointments = useAdminAppointments({
     status: status || undefined,
@@ -60,29 +69,34 @@ export function AdminAppointmentsPage() {
   const donorNames = useDonorNames(appointments.data?.map((a) => a.donorId) ?? [])
   const staffCancel = useStaffCancel()
 
-  // Cada ação limpa o resultado das outras antes de rodar: assim o erro exibido é sempre o da
-  // última ação, e não um erro antigo de outro agendamento.
-  const actions = [checkin, complete, noShow, confirmAttendance, staffCancel]
-  // A ação que falhou (só uma por vez, porque cada uma limpa as outras) e o agendamento dela.
-  const failed = actions.find((action) => action.error)
-  const failedId = failed?.variables
-  function run(action: (typeof actions)[number], appointmentId: string) {
-    for (const other of actions) {
-      other.reset()
+  const admins = useAdmins()
+
+  const simpleActions = [complete, noShow, confirmAttendance, staffCancel]
+  const failed = simpleActions.find((action) => action.error)
+  const failedId = checkin.error ? checkin.variables?.id : failed?.variables
+  const actionError = checkin.error ?? failed?.error
+  const checkingInId = checkin.isPending ? checkin.variables.id : null
+  function resetActions() {
+    checkin.reset()
+    for (const action of simpleActions) {
+      action.reset()
     }
+  }
+  function run(action: (typeof simpleActions)[number], appointmentId: string) {
+    resetActions()
     action.mutate(appointmentId)
   }
-  // Atualiza a cada minuto: a tela costuma ficar aberta o dia todo na unidade, e botões como
-  // "Não compareceu" dependem de o horário do agendamento já ter passado.
+  function runCheckin(id: string, guardianConsentChecked: boolean) {
+    resetActions()
+    checkin.mutate({ id, guardianConsentChecked })
+  }
   const now = useNow()
-  // Pergunta aberta (cancelar ou não compareceu) e de qual agendamento. Ela aparece embaixo do
-  // cartão, na largura toda, e não espremida ao lado dos botões.
-  const [asking, setAsking] = useState<{ id: string; action: 'cancel' | 'noShow' } | null>(null)
-  const isAsking = (id: string, action: 'cancel' | 'noShow') => asking?.id === id && asking.action === action
-  // O botão continua no lugar enquanto a pergunta está aberta (nada na linha se mexe); clicar de
-  // novo fecha a pergunta.
-  const toggleAsking = (id: string, action: 'cancel' | 'noShow') =>
-    setAsking(isAsking(id, action) ? null : { id, action })
+  const [asking, setAsking] = useState<{ id: string; action: AskedAction } | null>(null)
+  const isAsking = (id: string, action: AskedAction) => asking?.id === id && asking.action === action
+  const toggleAsking = (id: string, action: AskedAction) => setAsking(isAsking(id, action) ? null : { id, action })
+
+  const checkedByName = (appointment: AdminAppointmentDto) =>
+    admins.data?.find((admin) => admin.id === appointment.guardianConsentCheckedBy)?.name
 
   return (
     <div>
@@ -132,6 +146,12 @@ export function AdminAppointmentsPage() {
                 {donorNames.get(appointment.donorId) && (
                   <p className="text-sm text-slate-700">{donorNames.get(appointment.donorId)}</p>
                 )}
+                {appointment.guardianConsentCheckedAt && (
+                  <p className="text-sm text-slate-500">
+                    Termo do responsável conferido em {formatDateTime(appointment.guardianConsentCheckedAt)}
+                    {checkedByName(appointment) && ` por ${checkedByName(appointment)}`}
+                  </p>
+                )}
                 <Link
                   to={`/admin/donors/${appointment.donorId}`}
                   className="text-xs font-medium text-red-600 hover:underline"
@@ -141,10 +161,10 @@ export function AdminAppointmentsPage() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <AppointmentStatusBadge status={appointment.status} />
-                {appointment.eligibilityNotices.includes('BRING_GUARDIAN_CONSENT') && (
+                {needsGuardianTerm(appointment) && !appointment.guardianConsentCheckedAt && (
                   <Badge
                     tone="warning"
-                    title="Doador menor de 18 anos: confira no check-in o termo de consentimento assinado pelo responsável legal."
+                    title="Doador menor de 18 anos: confira no check-in o termo de consentimento assinado pelo responsável legal e a cópia do documento dele."
                   >
                     Menor de 18 - conferir termo
                   </Badge>
@@ -171,8 +191,13 @@ export function AdminAppointmentsPage() {
                     {/* Check-in só no dia do agendamento (mesma regra do backend, no dia de Brasília). */}
                     {businessDate(new Date(appointment.dateTime)) === businessDate(new Date(now)) && (
                       <Button
-                        loading={checkin.isPending && checkin.variables === appointment.id}
-                        onClick={() => run(checkin, appointment.id)}
+                        aria-expanded={needsGuardianTerm(appointment) ? isAsking(appointment.id, 'checkin') : undefined}
+                        loading={checkingInId === appointment.id}
+                        onClick={() =>
+                          needsGuardianTerm(appointment)
+                            ? toggleAsking(appointment.id, 'checkin')
+                            : runCheckin(appointment.id, false)
+                        }
                       >
                         Check-in
                       </Button>
@@ -209,6 +234,15 @@ export function AdminAppointmentsPage() {
                 )}
               </div>
             </div>
+            {isAsking(appointment.id, 'checkin') && (
+              <GuardianCheckinPrompt
+                onConfirm={() => {
+                  setAsking(null)
+                  runCheckin(appointment.id, true)
+                }}
+                onCancel={() => setAsking(null)}
+              />
+            )}
             {isAsking(appointment.id, 'noShow') && (
               <ConfirmPrompt
                 question="Marcar que o doador não compareceu? O agendamento é encerrado."
@@ -234,7 +268,7 @@ export function AdminAppointmentsPage() {
               />
             )}
             {failedId === appointment.id && (
-              <ErrorAlert error={failed?.error} fallback="Não foi possível concluir a ação neste agendamento." />
+              <ErrorAlert error={actionError} fallback="Não foi possível concluir a ação neste agendamento." />
             )}
           </Card>
         ))}

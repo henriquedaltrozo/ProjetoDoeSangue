@@ -24,7 +24,6 @@ export class EncryptNotificationRecipients1763100000000 implements MigrationInte
   name = 'EncryptNotificationRecipients1763100000000';
 
   async up(queryRunner: QueryRunner): Promise<void> {
-    // --- registro de envios
     await queryRunner.query(
       `ALTER TABLE ${LOG} ADD COLUMN IF NOT EXISTS "recipientIndex" character varying(64)`,
     );
@@ -45,7 +44,6 @@ export class EncryptNotificationRecipients1763100000000 implements MigrationInte
           WHERE id = $6`,
         [
           encryptValue(row.recipient),
-          // Registros já apagados guardam o marcador no lugar do endereço: sem índice.
           row.recipient.includes('@') ? emailIndex(row.recipient) : null,
           encryptValue(row.subject),
           encryptValue(row.message),
@@ -58,7 +56,6 @@ export class EncryptNotificationRecipients1763100000000 implements MigrationInte
       `CREATE INDEX "IDX_e20658fc3c4d41f11804040b60" ON ${LOG} ("jobId", "recipientIndex")`,
     );
 
-    // --- lista de supressão (a chave passa a ser o índice cego)
     await queryRunner.query(
       `ALTER TABLE ${SUPPRESSED} ADD COLUMN IF NOT EXISTS "emailIndex" character varying(64)`,
     );

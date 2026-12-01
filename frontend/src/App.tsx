@@ -13,7 +13,6 @@ function lazyPage<M extends Record<string, unknown>>(load: () => Promise<M>, nam
   return lazy(() => load().then((m) => ({ default: m[name] as ComponentType })))
 }
 
-// O login fica no pacote inicial; o resto carrega sob demanda.
 const RegisterDonorPage = lazyPage(() => import('@/features/auth/pages/RegisterDonorPage'), 'RegisterDonorPage')
 const ForgotPasswordPage = lazyPage(() => import('@/features/auth/pages/ForgotPasswordPage'), 'ForgotPasswordPage')
 const ResetPasswordPage = lazyPage(() => import('@/features/auth/pages/ResetPasswordPage'), 'ResetPasswordPage')

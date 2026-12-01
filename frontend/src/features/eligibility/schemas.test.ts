@@ -59,8 +59,8 @@ describe('updateDeclarationsSchema', () => {
 
   it('envia o nome sem espaços nas pontas e converte as respostas sim/não', () => {
     expect(
-      updateDeclarationsSchema.parse({ guardianName: ' Maria ', guardianConsent: true, donatedBefore60: 'yes' }),
-    ).toEqual({ guardianName: 'Maria', guardianConsent: true, donatedBefore60: true })
+      updateDeclarationsSchema.parse({ guardianName: ' Maria ', guardianConsent: true, hasDonated: 'yes' }),
+    ).toEqual({ guardianName: 'Maria', guardianConsent: true, hasDonated: true })
   })
 })
 

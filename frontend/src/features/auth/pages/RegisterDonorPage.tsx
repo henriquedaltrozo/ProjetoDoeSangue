@@ -13,6 +13,7 @@ import { AuthPageLayout } from '@/shared/ui/AuthPageLayout'
 import { Button } from '@/shared/ui/Button'
 import { ErrorAlert } from '@/shared/ui/ErrorAlert'
 import { InputField, SelectField } from '@/shared/ui/Field'
+import { GuardianTermLink } from '@/shared/ui/GuardianTermLink'
 
 type FormInput = z.input<typeof registerDonorSchema>
 type FormOutput = z.output<typeof registerDonorSchema>
@@ -26,7 +27,6 @@ export function RegisterDonorPage() {
     watch,
     formState: { errors },
   } = useForm<FormInput, unknown, FormOutput>({ resolver: zodResolver(registerDonorSchema) })
-  // As declarações exigidas dependem da idade: os campos aparecem conforme a data de nascimento.
   const required = declarationsForAge(ageFromBirthDate(watch('birthDate') ?? ''))
 
   return (
@@ -129,7 +129,8 @@ export function RegisterDonorPage() {
             <label className="flex items-start gap-2 text-sm text-slate-700">
               <input type="checkbox" className="mt-1" {...register('guardianConsent')} />
               <span>
-                Vou apresentar, no dia da doação, o termo de consentimento assinado pelo meu responsável legal.
+                Vou apresentar, no dia da doação, o termo de consentimento assinado pelo meu responsável legal e a cópia
+                do documento com foto dele. <GuardianTermLink />
               </span>
             </label>
             {errors.guardianConsent?.message && (
@@ -138,25 +139,12 @@ export function RegisterDonorPage() {
           </fieldset>
         )}
 
-        {required.donatedBefore60 && (
+        {required.hasDonated && (
           <SelectField
-            label="Você já doou sangue antes dos 60 anos?"
+            label="Você já doou sangue alguma vez?"
             wrapperClassName="sm:col-span-2"
-            error={errors.donatedBefore60?.message}
-            {...register('donatedBefore60')}
-          >
-            <option value="">Selecione</option>
-            <option value="yes">Sim</option>
-            <option value="no">Não</option>
-          </SelectField>
-        )}
-
-        {required.regularDonor && (
-          <SelectField
-            label="Você é doador voluntário regular? (após os 70 anos, a doação depende de avaliação médica)"
-            wrapperClassName="sm:col-span-2"
-            error={errors.regularDonor?.message}
-            {...register('regularDonor')}
+            error={errors.hasDonated?.message}
+            {...register('hasDonated')}
           >
             <option value="">Selecione</option>
             <option value="yes">Sim</option>

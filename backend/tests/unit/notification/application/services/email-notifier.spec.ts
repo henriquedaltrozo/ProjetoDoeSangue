@@ -12,11 +12,12 @@ describe('EmailNotifier', () => {
     erasePersonalData: jest.Mock;
     purgeOlderThan: jest.Mock;
     listPage: jest.Mock;
+    recipientIndexesOf: jest.Mock;
     isErased: jest.Mock;
   };
   let logger: { warn: jest.Mock; error: jest.Mock };
   let notifier: EmailNotifier;
-  let suppression: Record<'reasonFor' | 'add' | 'remove' | 'list', jest.Mock>;
+  let suppression: Record<'reasonFor' | 'add' | 'remove' | 'removeByIndexes' | 'list', jest.Mock>;
 
   const data = {
     donorId: 'donor-1',
@@ -36,10 +37,12 @@ describe('EmailNotifier', () => {
       erasePersonalData: jest.fn(),
       purgeOlderThan: jest.fn(),
       listPage: jest.fn(),
+      recipientIndexesOf: jest.fn(),
       isErased: jest.fn().mockResolvedValue(false),
     };
     logger = { warn: jest.fn(), error: jest.fn() };
     suppression = {
+      removeByIndexes: jest.fn(),
       reasonFor: jest.fn().mockResolvedValue(null),
       add: jest.fn(),
       remove: jest.fn(),
@@ -76,6 +79,26 @@ describe('EmailNotifier', () => {
     expect(logs.isErased).toHaveBeenCalledWith('donor-1', null);
     expect(mail.send).not.toHaveBeenCalled();
     expect(saved).toHaveLength(0);
+  });
+
+  it('a conta excluída durante o envio: o registro gravado também é apagado (sem dado pessoal)', async () => {
+    logs.isErased.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+    await notifier.send(data);
+
+    expect(saved).toHaveLength(1);
+    expect(logs.erasePersonalData).toHaveBeenCalledWith(
+      'donor-1',
+      'donor-1',
+      '[removido a pedido do titular]',
+    );
+  });
+
+  it('sem exclusão no meio do caminho, o registro fica como foi gravado', async () => {
+    await notifier.send(data);
+
+    expect(saved).toHaveLength(1);
+    expect(logs.erasePersonalData).not.toHaveBeenCalled();
   });
 
   it('mascara o e-mail no log de falha (dado pessoal)', async () => {

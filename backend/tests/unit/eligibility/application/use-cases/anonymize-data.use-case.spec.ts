@@ -1,6 +1,7 @@
 import { Role } from '@shared/domain/enums';
 import { NotFoundError } from '@src/application/errors';
 import { AuditAction } from '@src/domain/entities/access-audit';
+import { ERASED_BIRTH_DATE } from '@src/domain/entities/donor';
 import { AnonymizeDataUseCase } from '@src/application/use-cases/anonymize-data.use-case';
 import {
   InMemoryDonorRepository,
@@ -34,6 +35,7 @@ describe('AnonymizeDataUseCase', () => {
     expect(saved?.cpf).toHaveLength(11);
     expect(saved?.cpf).not.toBe('12345678901');
     expect(saved?.phone).toBeNull();
+    expect(saved?.birthDate).toBe(ERASED_BIRTH_DATE);
     expect(saved?.email).toBe('anon-donor-1@anonymized.local');
     expect(saved?.permanentUnfitnessReason).toBe('[dados removidos a pedido do titular]');
     expect(saved?.active).toBe(false);
@@ -68,6 +70,25 @@ describe('AnonymizeDataUseCase', () => {
     donors.save = save;
     await useCase.execute('donor-1');
     expect(donors.items.get('donor-1')?.active).toBe(false);
+  });
+
+  it('depois da exclusão, o cadastro não muda mais; só a doação já feita ainda é contada', async () => {
+    donors.seed(createTestDonor());
+    await useCase.execute('donor-1');
+    const donor = donors.items.get('donor-1');
+    if (!donor) throw new Error('doador não encontrado');
+    const now = new Date('2026-10-01T12:00:00Z');
+
+    for (const change of [
+      () => donor.updateProfile({ phone: '55999990000' }, now),
+      () => donor.updateDeclarations({ hasDonated: true }),
+      () => donor.updateIdentity({ completeName: 'Outro Nome' }),
+      () => donor.registerPermanentUnfitness('motivo'),
+      () => donor.revokePermanentUnfitness(),
+    ]) {
+      expect(change).toThrow(/excluiu a conta/);
+    }
+    expect(donor.registerDonationCompleted('2026-09-30', '2026-10-01')).toBe(true);
   });
 
   it('lança NotFoundError ao anonimizar um doador inexistente', async () => {

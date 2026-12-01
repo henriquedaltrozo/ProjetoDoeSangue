@@ -13,7 +13,12 @@ import {
 } from '@shared/infrastructure/http';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DependencyUnavailableError } from '../../application/errors';
+import {
+  ConflictError,
+  DependencyUnavailableError,
+  InvalidEntryError,
+  NotFoundError,
+} from '../../application/errors';
 import type { EligibilityGateway } from '../../application/ports';
 
 /**
@@ -29,13 +34,30 @@ export class EligibilityHttpGateway implements EligibilityGateway {
     private readonly config: ConfigService,
   ) {}
 
-  assessInternal(dto: AssessEligibilityInput): Promise<EligibilityAssessmentOutput> {
-    return this.call('avaliar elegibilidade (interno)', {
-      method: 'POST',
-      url: this.url('/eligibility/internal/assess'),
-      data: dto,
-      as: 'service',
-    });
+  /**
+   * Doador inexistente (404), dados recusados (400) e conta excluída (409) são respostas do
+   * eligibility, não falhas dele: viram NotFoundError, InvalidEntryError e ConflictError, para quem agenda ver o motivo em vez de "indisponível".
+   */
+  async assessInternal(dto: AssessEligibilityInput): Promise<EligibilityAssessmentOutput> {
+    try {
+      return await this.http.send<EligibilityAssessmentOutput>({
+        method: 'POST',
+        url: this.url('/eligibility/internal/assess'),
+        data: dto,
+        as: 'service',
+      });
+    } catch (err) {
+      if (err instanceof RemoteCallError && err.status === 404) {
+        throw new NotFoundError(err.remoteMessage ?? 'Doador não encontrado.');
+      }
+      if (err instanceof RemoteCallError && err.status === 400) {
+        throw new InvalidEntryError(err.remoteMessage ?? 'Dados da avaliação inválidos.');
+      }
+      if (err instanceof RemoteCallError && err.status === 409) {
+        throw new ConflictError(err.remoteMessage ?? 'O doador não pode ser avaliado.');
+      }
+      throw this.unavailable(err, 'avaliar elegibilidade (interno)');
+    }
   }
 
   completeDonation(donorId: string, donationDate?: string): Promise<DonorOutput> {
@@ -82,11 +104,16 @@ export class EligibilityHttpGateway implements EligibilityGateway {
     try {
       return await this.http.send<T>(request);
     } catch (err) {
-      if (!(err instanceof RemoteCallError)) throw err;
-      this.logger.error(`Falha ao ${action} no eligibility-service: ${err.message}`);
-      throw new DependencyUnavailableError(
-        `Não foi possível concluir a operação com o serviço de elegibilidade (${action}).`,
-      );
+      throw this.unavailable(err, action);
     }
+  }
+
+  /** Falha do serviço remoto vira DependencyUnavailableError; outros erros passam intactos. */
+  private unavailable(err: unknown, action: string): unknown {
+    if (!(err instanceof RemoteCallError)) return err;
+    this.logger.error(`Falha ao ${action} no eligibility-service: ${err.message}`);
+    return new DependencyUnavailableError(
+      `Não foi possível concluir a operação com o serviço de elegibilidade (${action}).`,
+    );
   }
 }

@@ -1,6 +1,6 @@
 {
   "hipotese": "H3",
-  "executadoEm": "2026-11-17T11:37:16.572Z",
+  "executadoEm": "2026-12-01T01:56:46.209Z",
   "etapas": 10,
   "manuaisProcessoAtual": 10,
   "manuaisComSistema": 6,
@@ -27,5 +27,5 @@
   "menosEtapasManuais": true,
   "verificacoesH1AntesDaIda": true,
   "sustentada": true,
-  "natureza": "inferência a partir de documentos públicos (sem entrevista nem visita)"
+  "natureza": "inferência a partir de um documento público (sem entrevista nem visita)"
 }

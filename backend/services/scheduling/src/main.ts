@@ -12,4 +12,5 @@ bootstrapService({
   description: 'Agenda de coletas, unidades e campanhas',
   portEnvVar: 'SCHEDULING_SERVICE_PORT',
   defaultPort: 3003,
+  trustProxy: 1,
 });

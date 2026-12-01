@@ -1,4 +1,5 @@
 import {
+  toAdminAppointmentResponse,
   toAppointmentCreatedResponse,
   toAppointmentResponse,
 } from '@src/presentation/http/presenters/appointment.presenter';
@@ -23,7 +24,6 @@ describe('presenters do scheduling', () => {
     completedAt: null,
     createdAt: now,
     updatedAt: now,
-    // campos internos que não podem vazar para a API
     secret: 'x',
   };
 
@@ -42,11 +42,21 @@ describe('presenters do scheduling', () => {
         'cancellationReason',
         'confirmedAt',
         'checkinAt',
+        'guardianConsentCheckedAt',
         'completedAt',
         'createdAt',
         'updatedAt',
       ].sort(),
     );
+  });
+
+  it('Appointment: só a resposta do admin diz quem conferiu o termo do responsável', () => {
+    const checked = { ...appointment, guardianConsentCheckedBy: 'admin-1' } as never;
+    expect(toAdminAppointmentResponse(checked)).toMatchObject({
+      id: 'a1',
+      guardianConsentCheckedBy: 'admin-1',
+    });
+    expect(toAppointmentResponse(checked)).not.toHaveProperty('guardianConsentCheckedBy');
   });
 
   it('Appointment criado: anexa a avaliação de elegibilidade só quando existe', () => {

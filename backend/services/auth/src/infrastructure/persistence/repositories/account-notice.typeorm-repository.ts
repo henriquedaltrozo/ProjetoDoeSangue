@@ -17,12 +17,10 @@ export class AccountNoticeTypeOrmRepository implements AccountNoticeOutbox {
   ) {}
 
   async add(payload: AccountNoticePayload): Promise<void> {
-    // O corpo leva nome, e-mail e links com token: fica cifrado até o envio.
     await this.repo.insert({ payload: { ...sealJson(payload) } });
   }
 
   async claimDue(limit: number, leaseUntil: Date): Promise<PendingAccountNotice[]> {
-    // Um único comando: seleciona e trava (SKIP LOCKED) e já adia o vencimento; o commit é imediato.
     const output = await this.repo.query(
       `UPDATE "auth"."account_notices" SET "nextAttemptAt" = $1
         WHERE id IN (
@@ -34,7 +32,6 @@ export class AccountNoticeTypeOrmRepository implements AccountNoticeOutbox {
         RETURNING id, payload, attempts, "createdAt"`,
       [leaseUntil, limit],
     );
-    // No Postgres, o TypeORM devolve [linhas, quantidade] para UPDATE.
     const rows = (Array.isArray(output[0]) ? output[0] : output) as Array<{
       id: string;
       payload: AccountNoticePayload;

@@ -5,7 +5,7 @@ import {
 } from '@shared/application/messaging';
 import { NotificationJobType } from '@shared/domain/enums';
 import { DEFAULT_JOB_OPTIONS } from '@shared/infrastructure/messaging';
-import { sealJson } from '@shared/infrastructure/persistence';
+import { emailIndex, sealJson } from '@shared/infrastructure/persistence';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
 import type { Queue } from 'bullmq';
@@ -23,8 +23,16 @@ import {
 export class NotificationsQueuePublisher implements NotificationPublisher {
   constructor(@InjectQueue(NOTIFICATIONS_QUEUE_NAME) private readonly queue: Queue) {}
 
-  async enqueueErasePersonalData(userId: string, donorId: string | null): Promise<void> {
-    const payload: ErasePersonalDataJobPayload = { userId, donorId };
+  async enqueueErasePersonalData(
+    userId: string,
+    donorId: string | null,
+    emails: string[],
+  ): Promise<void> {
+    const payload: ErasePersonalDataJobPayload = {
+      userId,
+      donorId,
+      emailIndexes: emails.map(emailIndex),
+    };
     await this.queue.add(ERASE_PERSONAL_DATA_JOB, payload, {
       ...DEFAULT_JOB_OPTIONS,
       jobId: `erase-${userId}`,

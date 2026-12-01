@@ -71,7 +71,7 @@ export class ReconcileOutboxUseCase {
 
   private async createMissingEvents(): Promise<number> {
     const first = await this.outbox.findFirstEventDate();
-    if (!first) return 0; // nenhum evento ainda: não há como saber o que é anterior ao outbox
+    if (!first) return 0;
 
     const missing = await this.outbox.listCompletionsWithoutEvent(
       first,

@@ -55,7 +55,6 @@ export type AppointmentCanceledPayload = {
   collectionUnitId: string;
   /** Data/hora ISO 8601 do agendamento cancelado. */
   dateTime: string;
-  reason: string | null;
   /** Cancelado pela equipe (admin ou unidade desativada), e não pelo próprio doador. */
   canceledByStaff: boolean;
 };
@@ -119,7 +118,6 @@ export class OutboxEvent implements OutboxEventProps {
     const payload: DonationCompletedPayload = {
       appointmentId: data.appointmentId,
       donorId: data.donorId,
-      // Data de calendário em Brasília: um agendamento às 22h de 10/10 é doação de 10/10, não de 11/10.
       donationDate: toBusinessDate(new Date(data.appointmentDateTime)),
     };
     return { type: OutboxEventType.DONATION_COMPLETED, payload };
@@ -147,13 +145,15 @@ export class OutboxEvent implements OutboxEventProps {
     return { type: OutboxEventType.APPOINTMENT_NO_SHOW, payload };
   }
 
-  /** Aviso de cancelamento ao doador, gravado na mesma transação do novo status. */
+  /**
+   * Aviso de cancelamento ao doador, gravado na mesma transação do novo status. O motivo (texto livre)
+   * não vai no evento: fica só no agendamento, cifrado, e é lido na hora do aviso.
+   */
   static appointmentCanceled(data: {
     appointmentId: string;
     donorId: string;
     collectionUnitId: string;
     dateTime: Date;
-    reason: string | null;
     canceledByStaff: boolean;
   }): NewOutboxEvent {
     const payload: AppointmentCanceledPayload = {
@@ -161,7 +161,6 @@ export class OutboxEvent implements OutboxEventProps {
       donorId: data.donorId,
       collectionUnitId: data.collectionUnitId,
       dateTime: new Date(data.dateTime).toISOString(),
-      reason: data.reason,
       canceledByStaff: data.canceledByStaff,
     };
     return { type: OutboxEventType.APPOINTMENT_CANCELED, payload };

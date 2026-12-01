@@ -11,7 +11,7 @@ export interface RefreshTokenRepository {
    */
   revokeIfActive(tokenId: string, when: Date): Promise<boolean>;
   /** Revoga o token do usuário identificado pelo hash (usado no logout). */
-  revokeByHash(userId: string, tokenHash: string, when: Date): Promise<void>;
+  revokeByHash(tokenHash: string, when: Date): Promise<void>;
   /**
    * Encerra todas as sessões do usuário apagando os tokens dele, inclusive os já revogados. Assim um
    * cookie antigo apresentado depois (ex.: de outro aparelho, após a troca de senha) só não é

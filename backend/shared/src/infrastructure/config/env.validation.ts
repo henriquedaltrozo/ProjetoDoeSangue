@@ -9,10 +9,10 @@ export enum NodeEnv {
 }
 
 /**
- * Superset de variaveis de ambiente usadas por qualquer servico do backend.
- * Cada servico so precisa preencher as que de fato usa - todas sao
+ * Superconjunto das variáveis de ambiente usadas por qualquer serviço do backend.
+ * Cada serviço só precisa preencher as que de fato usa - todas são
  * opcionais aqui; a leitura via ConfigService#getOrThrow no ponto de uso
- * garante que a ausencia de uma variavel obrigatoria para aquele serviço
+ * garante que a ausência de uma variável obrigatória para aquele serviço
  * falhe cedo, no bootstrap.
  */
 export class EnvironmentVariables {
@@ -74,6 +74,16 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsInt()
   REDIS_PORT?: number;
+
+  /** Senha do Redis (requirepass/ACL). Sem ela, conecta sem senha. */
+  @IsOptional()
+  @IsString()
+  REDIS_PASSWORD?: string;
+
+  /** Só para testes/demonstração sem SMTP: devolve o token de reset na resposta (ver ForgotPasswordUseCase). */
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  EXPOSE_RESET_TOKEN?: string;
 
   @IsOptional()
   @IsInt()

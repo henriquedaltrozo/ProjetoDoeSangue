@@ -3,13 +3,14 @@
 # serviço consegue acessar o banco de outro). Roda uma única vez, na primeira
 # inicialização do volume do Postgres (docker-entrypoint-initdb.d).
 #
-# O schema dentro de cada banco é criado aqui; as TABELAS são criadas pelo
-# TypeORM de cada serviço (synchronize fora de produção).
+# O schema dentro de cada banco é criado aqui; as TABELAS são criadas pelas
+# migrations de cada serviço, que rodam sozinhas quando ele sobe.
 set -e
 
 criar_banco() {
   nome="$1"      # auth | eligibility | scheduling | notification
-  senha="$2"
+  # Aspas simples dobradas: uma senha com ' não quebra (nem altera) o comando SQL.
+  senha=$(printf '%s' "$2" | sed "s/'/''/g")
   psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres <<SQL
 CREATE ROLE ${nome}_svc LOGIN PASSWORD '${senha}';
 CREATE DATABASE ${nome}_db OWNER ${nome}_svc;

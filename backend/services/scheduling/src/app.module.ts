@@ -12,6 +12,7 @@ import { BusinessErrorsFilter } from '@shared/presentation/http';
 import { HealthModule, provideAll, TokenRevocationModule } from '@shared/bootstrap';
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import {
   APPOINTMENT_REPOSITORY,
@@ -60,6 +61,8 @@ import { EligibilityHttpGateway } from './infrastructure/external/eligibility-ht
 import { NotificationQueuePublisher } from './infrastructure/external/notification-queue.publisher';
 import { OutboxDispatcherJob } from './infrastructure/jobs/outbox-dispatcher.job';
 import { OutboxReconciliationJob } from './infrastructure/jobs/outbox-reconciliation.job';
+import { StaleReservationsJob } from './infrastructure/jobs/stale-reservations.job';
+import { ReleaseStaleReservationsUseCase } from './application/use-cases/appointment/release-stale-reservations.use-case';
 import { MIGRATIONS } from './infrastructure/persistence/migrations';
 import { ORM_ENTITIES } from './infrastructure/persistence/orm-entities';
 import { AppointmentTypeOrmRepository } from './infrastructure/persistence/repositories/appointment.typeorm-repository';
@@ -107,6 +110,7 @@ const APPLICATION_PROVIDERS = [
   ReconcileOutboxUseCase,
   ListOutboxFailuresUseCase,
   ReprocessEventOutboxUseCase,
+  ReleaseStaleReservationsUseCase,
 ];
 
 /** Cada porta da aplicação ligada ao seu adaptador de infraestrutura. */
@@ -135,6 +139,7 @@ const PORT_ADAPTERS = [
     InternalHttpModule,
     registerBullConnection(),
     registerNotificationsQueue(),
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 60 }]),
   ],
   controllers: [
     CollectionUnitsController,
@@ -149,6 +154,7 @@ const PORT_ADAPTERS = [
     ...PORT_ADAPTERS,
     OutboxDispatcherJob,
     OutboxReconciliationJob,
+    StaleReservationsJob,
     { provide: APP_FILTER, useValue: new BusinessErrorsFilter(SCHEDULING_ERROR_STATUS) },
   ],
 })

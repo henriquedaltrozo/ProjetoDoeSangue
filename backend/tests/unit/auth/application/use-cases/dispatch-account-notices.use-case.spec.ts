@@ -48,7 +48,6 @@ describe('DispatchAccountNoticesUseCase', () => {
     expect(stored?.lastError).toBe('Redis fora');
     expect(stored?.nextAttemptAt.getTime()).toBe(env.clock.now().getTime() + 5_000);
 
-    // Quando a fila volta, o aviso sai.
     env.notifications.failure = null;
     if (stored) stored.nextAttemptAt = env.clock.now();
     await useCase.execute();

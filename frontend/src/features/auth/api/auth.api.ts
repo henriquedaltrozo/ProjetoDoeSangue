@@ -1,4 +1,4 @@
-import { http } from '@/shared/api/http'
+import { http, withSessionLock } from '@/shared/api/http'
 import type { AuthResponseDto, BloodType, Sex, UserResponseDto } from '@/shared/types'
 
 export interface LoginPayload {
@@ -20,13 +20,13 @@ export interface RegisterDonorPayload {
   bloodType?: BloodType
   /** [LGPD] Consentimento para o uso dos dados de saúde: o cadastro só é aceito com true. */
   healthDataConsent: true
+  /** [LGPD] Versão do termo de consentimento exibido (CONSENT_TERM_VERSION): obrigatória. */
+  consentTermVersion: string
   /** Menores de 18 anos. */
   guardianName?: string
   guardianConsent?: boolean
-  /** 60 anos ou mais. */
-  donatedBefore60?: boolean
-  /** 70 anos ou mais. */
-  regularDonor?: boolean
+  /** De 61 a 69 anos. */
+  hasDonated?: boolean
   lastDonationDate?: string
 }
 
@@ -56,7 +56,6 @@ export async function registerAdmin({
   setupToken,
   ...payload
 }: RegisterAdminPayload & { setupToken?: string }): Promise<UserResponseDto> {
-  // Sem nenhum admin ainda, o servidor exige o token de instalação (ADMIN_SETUP_TOKEN).
   const { data } = await http.post<UserResponseDto>('/auth/admin', payload, {
     headers: setupToken ? { 'x-setup-token': setupToken } : undefined,
   })
@@ -70,7 +69,7 @@ export async function me(): Promise<UserResponseDto> {
 
 /** O refresh token é revogado pelo servidor a partir do cookie httpOnly; não há corpo. */
 export async function logout(): Promise<void> {
-  await http.post('/auth/logout')
+  await withSessionLock(() => http.post('/auth/logout'))
 }
 
 export interface ForgotPasswordResponse {

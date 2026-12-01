@@ -45,10 +45,6 @@ export class AppLogger extends ConsoleLogger {
   }
 
   private write(level: string, message: unknown, optionalParams: unknown[]) {
-    // Convenção do próprio Nest (ConsoleLogger): em log/warn/debug/verbose o
-    // último parâmetro extra é o `context`; em error, costuma vir
-    // `(stack, context)`. Não vale a pena distinguir com precisão aqui -
-    // guardamos tudo que sobrar em `detail`, sempre visível no JSON.
     const context =
       optionalParams.length > 0 ? String(optionalParams[optionalParams.length - 1]) : undefined;
     const detail = optionalParams.length > 1 ? optionalParams.slice(0, -1) : undefined;

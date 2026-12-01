@@ -47,7 +47,7 @@ export function toBusinessDate(instant: Date): string {
 function offsetMinutesAt(instant: Date): number {
   const name = offsetFormatter.formatToParts(instant).find((p) => p.type === 'timeZoneName');
   const match = name?.value.match(/^GMT([+-])(\d{2}):(\d{2})$/);
-  if (!match) return 0; // "GMT" puro: sem diferença
+  if (!match) return 0;
   const minutes = Number(match[2]) * 60 + Number(match[3]);
   return match[1] === '-' ? -minutes : minutes;
 }

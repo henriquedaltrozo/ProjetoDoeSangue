@@ -1,5 +1,5 @@
-import { cpfIndex, nameWordIndexes } from '@shared/infrastructure/persistence';
-import { Donor } from '../../../domain/entities/donor';
+import { bloodTypeIndex, cpfIndex, nameWordIndexes } from '@shared/infrastructure/persistence';
+import { Donor, ERASED_BIRTH_DATE } from '../../../domain/entities/donor';
 import { DonorOrmEntity } from '../orm-entities/donor.orm-entity';
 
 export const DonorMapper = {
@@ -9,7 +9,7 @@ export const DonorMapper = {
       userId: orm.userId,
       completeName: orm.completeName,
       cpf: orm.cpf,
-      birthDate: orm.birthDate,
+      birthDate: orm.birthDate ?? ERASED_BIRTH_DATE,
       sex: orm.sex,
       phone: orm.phone ?? null,
       email: orm.email,
@@ -24,10 +24,7 @@ export const DonorMapper = {
       updatedAt: orm.updatedAt,
       guardianName: orm.guardianName ?? null,
       guardianConsentDeclared: orm.guardianConsentDeclared ?? false,
-      donatedBefore60: orm.donatedBefore60 ?? null,
-      regularDonorDeclared: orm.regularDonorDeclared ?? false,
-      medicalClearanceAt: orm.medicalClearanceAt ?? null,
-      medicalClearanceBy: orm.medicalClearanceBy ?? null,
+      hasDonated: orm.hasDonated ?? null,
       version: orm.version,
       healthDataConsentAt: orm.healthDataConsentAt ?? null,
       consentTermVersion: orm.consentTermVersion ?? null,
@@ -46,12 +43,13 @@ export const DonorMapper = {
       nameIndexes: nameWordIndexes(donor.completeName),
       cpf: donor.cpf,
       cpfIndex: cpfIndex(donor.cpf),
-      birthDate: donor.birthDate,
+      birthDate: donor.birthDate || null,
       sex: donor.sex,
       phone: donor.phone,
       email: donor.email,
       weightKg: donor.weightKg,
       bloodType: donor.bloodType,
+      bloodTypeIndex: donor.bloodType ? bloodTypeIndex(donor.bloodType) : null,
       lastDonationAt: donor.lastDonationAt,
       donationDates: donor.donationDates,
       permanentUnfit: donor.permanentUnfit,
@@ -61,10 +59,7 @@ export const DonorMapper = {
       updatedAt: donor.updatedAt,
       guardianName: donor.guardianName,
       guardianConsentDeclared: donor.guardianConsentDeclared,
-      donatedBefore60: donor.donatedBefore60,
-      regularDonorDeclared: donor.regularDonorDeclared,
-      medicalClearanceAt: donor.medicalClearanceAt,
-      medicalClearanceBy: donor.medicalClearanceBy,
+      hasDonated: donor.hasDonated,
       version: donor.version,
       healthDataConsentAt: donor.healthDataConsentAt,
       consentTermVersion: donor.consentTermVersion,

@@ -9,7 +9,7 @@ import { AuthSettings } from '@src/application/ports/auth-settings.port';
 import { EligibilityGateway, NewDonor } from '@src/application/ports/eligibility.gateway';
 import { IdGenerator } from '@src/application/ports/id-generator.port';
 import type { SchedulingGateway } from '@src/application/ports/scheduling.gateway';
-import type { TokenRevocation } from '@shared/application/auth';
+import { revocationSecond, type TokenRevocation } from '@shared/application/auth';
 import type { UpdateDonorIdentityInput } from '@shared/application/dto';
 import type {
   AccountNoticeOutbox,
@@ -119,9 +119,9 @@ export class InMemoryRefreshTokenRepository implements RefreshTokenRepository {
     t.revoke(when);
     return true;
   }
-  async revokeByHash(userId: string, tokenHash: string, when: Date) {
+  async revokeByHash(tokenHash: string, when: Date) {
     for (const t of this.items.values()) {
-      if (t.userId === userId && t.tokenHash === tokenHash) t.revoke(when);
+      if (t.tokenHash === tokenHash && !t.revokedAt) t.revoke(when);
     }
   }
   async deleteUserTokens(userId: string) {
@@ -253,18 +253,18 @@ export class FakeNotificationPublisher implements NotificationPublisher {
     if (this.failure) throw this.failure;
     this.accountNotices.push({ payload, jobId });
   }
-  erasures: { userId: string; donorId: string | null }[] = [];
-  async enqueueErasePersonalData(userId: string, donorId: string | null) {
+  erasures: { userId: string; donorId: string | null; emails: string[] }[] = [];
+  async enqueueErasePersonalData(userId: string, donorId: string | null, emails: string[]) {
     if (this.failure) throw this.failure;
-    this.erasures.push({ userId, donorId });
+    this.erasures.push({ userId, donorId, emails });
   }
 }
 
-/** Revogação de tokens em memória: guarda o instante (segundos) da última revogação por usuário. */
+/** Revogação de tokens em memória: guarda o segundo da última revogação por usuário. */
 export class FakeTokenRevocation implements TokenRevocation {
   readonly revoked = new Map<string, number>();
   async revokeUser(userId: string, at: Date) {
-    this.revoked.set(userId, Math.floor(at.getTime() / 1000));
+    this.revoked.set(userId, revocationSecond(at));
   }
   async revokedAtSeconds(userId: string) {
     return this.revoked.get(userId) ?? null;
@@ -306,6 +306,7 @@ export class FakeAuthSettings implements AuthSettings {
   frontendUrl = 'http://localhost:5173';
   smtpConfigured = false;
   production = false;
+  exposeResetToken = true;
 }
 
 export class FakeLogger implements LoggerPort {

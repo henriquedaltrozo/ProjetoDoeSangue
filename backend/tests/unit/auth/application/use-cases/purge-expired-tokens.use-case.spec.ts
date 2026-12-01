@@ -26,7 +26,6 @@ describe('PurgeExpiredTokensUseCase', () => {
       );
     await refresh('vencido', at(-1));
     await refresh('valido', at(60));
-    // Revogado mas ainda na validade: fica, para denunciar o reuso de um token roubado.
     await refresh('revogado', at(60), at(-5));
     await env.resetTokens.save(
       new PasswordResetToken({

@@ -1,4 +1,4 @@
-import { CLOCK, type Clock } from '@shared/application/ports';
+import { CLOCK, type Clock, LOGGER, type LoggerPort } from '@shared/application/ports';
 import { NotificationJobType } from '@shared/domain/enums';
 import { ConflictError, InvalidEntryError } from '../errors/application.errors';
 import { ELIGIBILITY_GATEWAY, type EligibilityGateway } from '../ports/eligibility.gateway';
@@ -33,6 +33,7 @@ export class VerifyEmailUseCase {
     UNIT_OF_WORK,
     ELIGIBILITY_GATEWAY,
     CLOCK,
+    LOGGER,
   ] as const;
 
   constructor(
@@ -41,6 +42,7 @@ export class VerifyEmailUseCase {
     private readonly unitOfWork: UnitOfWork,
     private readonly eligibility: EligibilityGateway,
     private readonly clock: Clock,
+    private readonly logger: LoggerPort,
   ) {}
 
   async execute(token: string): Promise<VerifyEmailOutput> {
@@ -72,7 +74,6 @@ export class VerifyEmailUseCase {
       try {
         await this.unitOfWork.run(async (tx) => {
           await tx.users.save(user);
-          // O endereço antigo fica sabendo da troca: se não foi o dono, ele pode agir.
           await tx.accountNotices.add({
             type: NotificationJobType.EMAIL_CHANGED,
             userId: user.id,
@@ -86,7 +87,12 @@ export class VerifyEmailUseCase {
         if (user.donorId) {
           await this.eligibility
             .updateDonorIdentity(user.donorId, { email: oldEmail, emailVerified: wasVerified })
-            .catch(() => undefined);
+            .catch((rollbackErr: Error) =>
+              this.logger.error(
+                `ALERT: e-mail do doador ${user.donorId} ficou diferente da conta ${user.id}: a reversão falhou (${rollbackErr.message}).`,
+                VerifyEmailUseCase.name,
+              ),
+            );
         }
         throw err;
       }

@@ -5,6 +5,7 @@ import type {
   DonorDataExportDto,
   DonorResponseDto,
   DonorSearchResponseDto,
+  DonorSummaryDto,
   EligibilityCheckResponseDto,
   Sex,
   TemporaryUnfitnessDto,
@@ -20,8 +21,7 @@ export async function findDonor(donorId: string): Promise<DonorResponseDto> {
   return data
 }
 
-/** [admin] Busca/lista doadores por nome ou CPF (parcial). */
-/** [admin] Busca paginada por nome ou CPF, ordenada por nome. */
+/** [admin] Busca paginada por palavras inteiras do nome ou pelo CPF completo, dos cadastros mais recentes. */
 export async function searchDonors(search: string, page: number): Promise<DonorSearchResponseDto> {
   const { data } = await http.get<DonorSearchResponseDto>('/donors/search', { params: { search, page } })
   return data
@@ -31,13 +31,13 @@ export async function searchDonors(search: string, page: number): Promise<DonorS
 export const MAX_DONOR_IDS_PER_REQUEST = 100
 
 /** [admin] Doadores pelos ids (ex.: os nomes de uma lista de agendamentos), em lotes de 100. */
-export async function listDonorsByIds(ids: string[]): Promise<DonorResponseDto[]> {
+export async function listDonorsByIds(ids: string[]): Promise<DonorSummaryDto[]> {
   const batches: string[][] = []
   for (let i = 0; i < ids.length; i += MAX_DONOR_IDS_PER_REQUEST) {
     batches.push(ids.slice(i, i + MAX_DONOR_IDS_PER_REQUEST))
   }
   const results = await Promise.all(
-    batches.map((batch) => http.get<DonorResponseDto[]>('/donors', { params: { ids: batch.join(',') } })),
+    batches.map((batch) => http.get<DonorSummaryDto[]>('/donors', { params: { ids: batch.join(',') } })),
   )
   return results.flatMap(({ data }) => data)
 }
@@ -55,8 +55,7 @@ export interface UpdateProfilePayload {
   /** Declarações (só as que valem para a idade do doador). */
   guardianName?: string
   guardianConsent?: boolean
-  donatedBefore60?: boolean
-  regularDonor?: boolean
+  hasDonated?: boolean
   /** Aceita receber avisos de campanhas e de quando pode doar de novo. */
   receiveAlerts?: boolean
 }
@@ -72,11 +71,15 @@ export async function updateDonor(donorId: string, payload: UpdateProfilePayload
   return data
 }
 
-/** O doador (ou um admin) consulta a elegibilidade agora. A consulta não é gravada. */
-export async function assessNow(donorId: string): Promise<EligibilityCheckResponseDto> {
+/**
+ * O doador (ou um admin) consulta a elegibilidade. Sem `donationDate`, vale hoje; com ela
+ * (AAAA-MM-DD), as regras são conferidas nesse dia, como no agendamento. A consulta não é gravada.
+ */
+export async function assessNow(donorId: string, donationDate?: string): Promise<EligibilityCheckResponseDto> {
   const { data } = await http.post<EligibilityCheckResponseDto>('/eligibility/assess', {
     donorId,
     origin: 'DONOR_QUERY',
+    ...(donationDate && { donationDate }),
   })
   return data
 }
@@ -112,12 +115,6 @@ export async function endUnfitness(donorId: string, unfitnessId: string): Promis
   return data
 }
 
-/** [admin] Registra a avaliação médica favorável de um doador regular com 70 anos ou mais. */
-export async function registerMedicalClearance(donorId: string): Promise<DonorResponseDto> {
-  const { data } = await http.post<DonorResponseDto>(`/donors/${donorId}/medical-clearance`)
-  return data
-}
-
 /** [admin] Registra a inaptidão permanente do doador, com o motivo. */
 export async function registerPermanentUnfitness(donorId: string, reason: string): Promise<DonorResponseDto> {
   const { data } = await http.post<DonorResponseDto>(`/donors/${donorId}/permanent-unfitness`, { reason })
@@ -127,12 +124,6 @@ export async function registerPermanentUnfitness(donorId: string, reason: string
 /** [admin] Desfaz a inaptidão permanente (registro feito por engano). */
 export async function revokePermanentUnfitness(donorId: string): Promise<DonorResponseDto> {
   const { data } = await http.delete<DonorResponseDto>(`/donors/${donorId}/permanent-unfitness`)
-  return data
-}
-
-/** [admin] Desfaz a avaliação médica. */
-export async function revokeMedicalClearance(donorId: string): Promise<DonorResponseDto> {
-  const { data } = await http.delete<DonorResponseDto>(`/donors/${donorId}/medical-clearance`)
   return data
 }
 

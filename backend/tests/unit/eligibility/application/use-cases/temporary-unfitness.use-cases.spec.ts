@@ -5,7 +5,7 @@ import { ListUnfitnessUseCase } from '@src/application/use-cases/list-unfitness.
 import { RegisterTemporaryUnfitnessUseCase } from '@src/application/use-cases/register-temporary-unfitness.use-case';
 import { AuditAction } from '@src/domain/entities/access-audit';
 import { UnfitnessCategory } from '@src/domain/enums';
-import { UnfitnessAlreadyEndedError } from '@src/domain/errors';
+import { BusinessRuleError, UnfitnessAlreadyEndedError } from '@src/domain/errors';
 import {
   ADMIN_ACTOR,
   createTestDonor,
@@ -35,7 +35,7 @@ describe('Casos de uso de inaptidão temporária', () => {
   describe('DeleteUnfitnessUseCase', () => {
     it('exclui a inaptidão do doador e audita (UPDATE)', async () => {
       unfitness.seed(createTestUnfitness());
-      await new DeleteUnfitnessUseCase(unfitness, audit.trail).execute(
+      await new DeleteUnfitnessUseCase(donors, unfitness, audit.trail).execute(
         'donor-1',
         'unfitness-1',
         ADMIN_ACTOR,
@@ -46,7 +46,7 @@ describe('Casos de uso de inaptidão temporária', () => {
 
     it('não exclui inaptidão de outro doador nem inexistente', async () => {
       unfitness.seed(createTestUnfitness());
-      const useCase = new DeleteUnfitnessUseCase(unfitness, audit.trail);
+      const useCase = new DeleteUnfitnessUseCase(donors, unfitness, audit.trail);
       await expect(useCase.execute('donor-2', 'unfitness-1', ADMIN_ACTOR)).rejects.toBeInstanceOf(
         NotFoundError,
       );
@@ -72,6 +72,47 @@ describe('Casos de uso de inaptidão temporária', () => {
       expect(audit.accesses.items).toEqual([
         expect.objectContaining({ userId: 'admin-1', action: AuditAction.UPDATE }),
       ]);
+    });
+
+    it('recusa doador anonimizado (conta excluída), sem gravar nem auditar', async () => {
+      const anonymized = createTestDonor({ id: 'donor-anon' });
+      anonymized.anonymize();
+      donors.seed(anonymized);
+      const useCase = new RegisterTemporaryUnfitnessUseCase(donors, unfitness, audit.trail);
+      await expect(
+        useCase.execute(
+          'donor-anon',
+          { reason: 'tatuagem', category: UnfitnessCategory.OTHER, startDate: dateWithOffset(0) },
+          ADMIN_ACTOR,
+        ),
+      ).rejects.toBeInstanceOf(BusinessRuleError);
+      expect(unfitness.items).toHaveLength(0);
+      expect(audit.accesses.items).toHaveLength(0);
+    });
+
+    it('doador anonimizado: também não encerra nem exclui inaptidões', async () => {
+      const anonymized = createTestDonor();
+      anonymized.anonymize();
+      donors.seed(anonymized);
+      unfitness.seed(createTestUnfitness());
+
+      await expect(
+        new EndUnfitnessUseCase(donors, unfitness, new FixedClock(), audit.trail).execute(
+          'donor-1',
+          'unfitness-1',
+          {},
+          ADMIN_ACTOR,
+        ),
+      ).rejects.toThrow(/excluiu a conta/);
+      await expect(
+        new DeleteUnfitnessUseCase(donors, unfitness, audit.trail).execute(
+          'donor-1',
+          'unfitness-1',
+          ADMIN_ACTOR,
+        ),
+      ).rejects.toThrow(/excluiu a conta/);
+      expect(unfitness.items).toHaveLength(1);
+      expect(unfitness.items[0].actualEndDate).toBeNull();
     });
 
     it('falha quando o doador não existe, sem auditar', async () => {
@@ -116,7 +157,7 @@ describe('Casos de uso de inaptidão temporária', () => {
     let useCase: EndUnfitnessUseCase;
 
     beforeEach(() => {
-      useCase = new EndUnfitnessUseCase(unfitness, new FixedClock(), audit.trail);
+      useCase = new EndUnfitnessUseCase(donors, unfitness, new FixedClock(), audit.trail);
       unfitness.seed(createTestUnfitness());
     });
 
@@ -140,6 +181,7 @@ describe('Casos de uso de inaptidão temporária', () => {
       await expect(
         useCase.execute('donor-1', 'not-exists', {}, ADMIN_ACTOR),
       ).rejects.toBeInstanceOf(NotFoundError);
+      donors.seed(createTestDonor({ id: 'other-donor' }));
       await expect(useCase.execute('other-donor', 'unfitness-1', {}, ADMIN_ACTOR)).rejects.toThrow(
         'Período de inaptidão não encontrado.',
       );

@@ -6,6 +6,7 @@ export const APPOINTMENT_REPOSITORY = Symbol('APPOINTMENT_REPOSITORY');
 export interface AppointmentsFilter {
   status?: AppointmentStatus;
   collectionUnitId?: string;
+  donorId?: string;
   /** Intervalo (inclusive) em que `dateTime` deve cair. */
   period?: { start: Date; end: Date };
 }
@@ -47,4 +48,9 @@ export interface AppointmentRepository {
   countOpenByDonor(donorId: string, now: Date): Promise<number>;
   /** Dos doadores informados, os que têm agendamento em aberto (mesma regra de countOpenByDonor). */
   donorsWithOpenAppointment(donorIds: string[], now: Date): Promise<string[]>;
+  /**
+   * Apaga as reservas que ficaram em SCHEDULED (sem resultado da avaliação de elegibilidade) criadas
+   * antes de `createdBefore`, e devolve as que apagou.
+   */
+  removeStaleScheduled(createdBefore: Date): Promise<Appointment[]>;
 }

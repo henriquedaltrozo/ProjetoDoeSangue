@@ -23,7 +23,6 @@ describe('RegisterAdminUseCase', () => {
       role: Role.ADMIN,
       donorId: null,
       active: true,
-      // Admin criado por outro admin (ou na instalação): o e-mail já conta como confirmado.
       emailVerified: true,
       pendingEmail: null,
     });

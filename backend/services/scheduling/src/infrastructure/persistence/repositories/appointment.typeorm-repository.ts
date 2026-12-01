@@ -42,6 +42,8 @@ export class AppointmentTypeOrmRepository implements AppointmentRepository {
         cancellationReason: appointment.cancellationReason,
         confirmedAt: appointment.confirmedAt,
         checkinAt: appointment.checkinAt,
+        guardianConsentCheckedAt: appointment.guardianConsentCheckedAt,
+        guardianConsentCheckedBy: appointment.guardianConsentCheckedBy,
         completedAt: appointment.completedAt,
         version: appointment.version + 1,
       },
@@ -79,6 +81,9 @@ export class AppointmentTypeOrmRepository implements AppointmentRepository {
       query.andWhere('a.collectionUnitId = :collectionUnitId', {
         collectionUnitId: filter.collectionUnitId,
       });
+    }
+    if (filter.donorId) {
+      query.andWhere('a.donorId = :donorId', { donorId: filter.donorId });
     }
     if (filter.period) {
       query.andWhere('a.dateTime BETWEEN :start AND :end', filter.period);
@@ -159,6 +164,19 @@ export class AppointmentTypeOrmRepository implements AppointmentRepository {
       .select('DISTINCT a.donorId', 'donorId')
       .getRawMany<{ donorId: string }>();
     return rows.map((r) => r.donorId);
+  }
+
+  async removeStaleScheduled(createdBefore: Date): Promise<Appointment[]> {
+    const result = await this.repo
+      .createQueryBuilder()
+      .delete()
+      .from(AppointmentOrmEntity)
+      .where('status = :status', { status: AppointmentStatus.SCHEDULED })
+      .andWhere('"createdAt" < :createdBefore', { createdBefore })
+      .returning('*')
+      .execute();
+    const rows = (result.raw ?? []) as AppointmentOrmEntity[];
+    return rows.map((row) => AppointmentMapper.toDomain(this.repo.create(row)));
   }
 
   /** Agendamentos em aberto: com check-in feito, ou à espera dele de hoje (dia de Brasília) em diante. */

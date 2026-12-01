@@ -33,9 +33,6 @@ export class CompleteAppointmentUseCase {
     const now = this.clock.now();
     appointment.complete(now);
 
-    // Outbox transacional: o status e o evento da pós-doação (atualizar o
-    // cadastro do doador e notificar) são gravados juntos; o despachante
-    // reexecuta com backoff até dar certo.
     const saved = await this.unitOfWork.run(async (tx) => {
       const updated = await tx.appointments.save(appointment);
       await tx.outbox.create(

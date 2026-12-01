@@ -24,6 +24,7 @@ describe('confirmação de e-mail', () => {
       env.unitOfWork,
       env.eligibility,
       env.clock,
+      env.logger,
     );
     resend = new ResendEmailVerificationUseCase(env.users, env.unitOfWork, env.verificationNotices);
   });

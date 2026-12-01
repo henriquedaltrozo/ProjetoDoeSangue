@@ -51,7 +51,7 @@ function composeEmails(
         {
           donorId: payload.donorId,
           recipient: payload.recipientEmail,
-          ...composeAttendanceConfirmation(payload),
+          ...composeAttendanceConfirmation(payload, ctx),
         },
       ];
     case NotificationJobType.APPOINTMENT_BOOKED:

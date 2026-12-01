@@ -3,6 +3,7 @@ import {
   toAuditResponse,
   toDataExportResponse,
   toDonorResponse,
+  toDonorSummaryResponse,
   toUnfitnessResponse,
 } from '@src/presentation/http/presenters/index';
 
@@ -31,10 +32,7 @@ describe('presenters do eligibility (contrato da API)', () => {
     updatedAt: at,
     guardianName: null,
     guardianConsentDeclared: false,
-    donatedBefore60: null,
-    regularDonorDeclared: false,
-    medicalClearanceAt: null,
-    medicalClearanceValidUntil: null,
+    hasDonated: null,
     healthDataConsentAt: new Date('2026-01-01T12:00:00.000Z'),
     receiveAlerts: true,
   };
@@ -84,10 +82,7 @@ describe('presenters do eligibility (contrato da API)', () => {
         'updatedAt',
         'guardianName',
         'guardianConsentDeclared',
-        'donatedBefore60',
-        'regularDonorDeclared',
-        'medicalClearanceAt',
-        'medicalClearanceValidUntil',
+        'hasDonated',
         'healthDataConsentAt',
         'consentTermVersion',
         'healthDataLegalBasis',
@@ -98,6 +93,11 @@ describe('presenters do eligibility (contrato da API)', () => {
     expect(response.weightKg).toBe(60.5);
     expect(response.createdAt).toBe('2026-10-02T12:00:00.000Z');
     expect(response.donationDates).toEqual(['2026-09-01']);
+  });
+
+  it('Resumo do doador (listas do admin): só nome, CPF, tipo sanguíneo e situação, sem dado de saúde', () => {
+    const response = toDonorSummaryResponse(donor as never);
+    expect(keys(response)).toEqual(['active', 'bloodType', 'completeName', 'cpf', 'id']);
   });
 
   it('Assessment: contrato fixo e cópia dos motivos', () => {

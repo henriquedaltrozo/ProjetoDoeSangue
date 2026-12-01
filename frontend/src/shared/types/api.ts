@@ -1,12 +1,4 @@
-// Tipos espelhando os DTOs/enums do backend (ver backend/application/*/dto e presentation/*/http/presenters).
-// Usamos union types de string em vez de `enum` do TypeScript porque o
-// template do Vite habilita `erasableSyntaxOnly`, que não permite enums
-// tradicionais (só teriam efeito em tempo de compilação "apagável").
-
 export type Role = 'donor' | 'admin'
-
-// Enums usados em formulários/filtros viram listas `as const`: o tipo sai da lista, e os schemas
-// zod (z.enum) e os <select> reutilizam a mesma lista em vez de repeti-la.
 
 export const SEXES = ['M', 'F'] as const
 export type Sex = (typeof SEXES)[number]
@@ -34,7 +26,6 @@ export type IneligibilityReason =
   | 'AGE_ABOVE_MAX'
   | 'AGE_ABOVE_MAX_FIRST_DONATION'
   | 'GUARDIAN_CONSENT_REQUIRED'
-  | 'MEDICAL_CLEARANCE_REQUIRED'
   | 'MAX_ANNUAL_DONATIONS_REACHED'
   | 'INSUFFICIENT_WEIGHT'
   | 'ACTIVE_TEMPORARY_UNFITNESS'
@@ -90,21 +81,28 @@ export interface DonorResponseDto {
   /** Declarações do doador (o sistema não tem o histórico de doações de fora dele). */
   guardianName: string | null
   guardianConsentDeclared: boolean
-  donatedBefore60: boolean | null
-  regularDonorDeclared: boolean
-  /** Avaliação médica favorável registrada por um admin (70 anos ou mais). */
-  medicalClearanceAt: string | null
-  /** Último dia em que a avaliação médica vale (12 meses); null sem avaliação. */
-  medicalClearanceValidUntil: string | null
+  hasDonated: boolean | null
   /** [LGPD] Quando o doador consentiu com o uso dos dados de saúde; null em cadastros antigos. */
   healthDataConsentAt: string | null
   /** Aceita receber por e-mail avisos de campanhas e de quando pode doar de novo. */
   receiveAlerts: boolean
 }
 
+/**
+ * Doador numa lista do painel admin (GET /donors e GET /donors/search): só o que a lista mostra. O
+ * cadastro completo, com os dados de saúde, vem de GET /donors/:id.
+ */
+export interface DonorSummaryDto {
+  id: string
+  completeName: string
+  cpf: string
+  bloodType: BloodType | null
+  active: boolean
+}
+
 /** Uma página da busca de doadores do painel admin (GET /donors/search). */
 export interface DonorSearchResponseDto {
-  items: DonorResponseDto[]
+  items: DonorSummaryDto[]
   /** Total encontrado pela busca, em todas as páginas. */
   total: number
   page: number
@@ -185,9 +183,16 @@ export interface AppointmentDto {
   /** Quando a presença foi confirmada (pelo doador ou por um admin); nulo enquanto não confirmou. */
   confirmedAt: string | null
   checkinAt: string | null
+  /** Menor de 18 anos: quando a equipe conferiu, no check-in, o termo assinado pelo responsável. */
+  guardianConsentCheckedAt: string | null
   completedAt: string | null
   createdAt: string
   updatedAt: string
+}
+
+/** Agendamento nas rotas do admin: inclui quem da equipe conferiu o termo do responsável (id do admin). */
+export interface AdminAppointmentDto extends AppointmentDto {
+  guardianConsentCheckedBy: string | null
 }
 
 /** Resposta mínima de POST /appointments/confirm-attendance (confirmação pelo link do e-mail, sem login). */

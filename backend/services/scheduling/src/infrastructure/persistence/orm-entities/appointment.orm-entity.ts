@@ -1,4 +1,5 @@
 import type { AssessmentNotice } from '@shared/domain/enums';
+import { encryptedColumn } from '@shared/infrastructure/persistence';
 import { AppointmentStatus } from '../../../domain/enums';
 import {
   Column,
@@ -54,7 +55,8 @@ export class AppointmentOrmEntity {
   @Column({ type: 'jsonb', default: () => "'[]'" })
   eligibilityNotices: AssessmentNotice[];
 
-  @Column({ type: 'text', nullable: true })
+  /** Texto livre do doador (pode trazer dado de saúde): cifrado em repouso. */
+  @Column({ type: 'text', nullable: true, transformer: encryptedColumn<string>() })
   cancellationReason: string | null;
 
   /** Quando o doador (ou um admin) confirmou a presença; nulo enquanto não confirmou. */
@@ -63,6 +65,14 @@ export class AppointmentOrmEntity {
 
   @Column({ type: 'timestamptz', nullable: true })
   checkinAt: Date | null;
+
+  /** Menor de 18 anos: quando a equipe conferiu, no check-in, o termo assinado pelo responsável. */
+  @Column({ type: 'timestamptz', nullable: true })
+  guardianConsentCheckedAt: Date | null;
+
+  /** Referência lógica a auth.users.id do admin que conferiu o termo - sem FK entre schemas. */
+  @Column({ type: 'uuid', nullable: true })
+  guardianConsentCheckedBy: string | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   completedAt: Date | null;

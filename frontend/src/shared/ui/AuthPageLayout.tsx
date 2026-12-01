@@ -10,7 +10,6 @@ interface AuthPageLayoutProps {
 }
 
 const SIZE_CLASSES = {
-  // Espaço em cima e embaixo: com o celular deitado, o cartão não encosta na borda da tela.
   sm: { wrapper: 'py-8', card: 'max-w-sm' },
   lg: { wrapper: 'py-10', card: 'max-w-lg' },
 }

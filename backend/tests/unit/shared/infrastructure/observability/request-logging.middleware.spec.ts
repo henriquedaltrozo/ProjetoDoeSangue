@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import {
   createRequestLoggingMiddleware,
+  loggablePath,
   REQUEST_ID_HEADER,
 } from '@src/infrastructure/observability/request-logging.middleware';
 import { RequestContextService } from '@src/infrastructure/observability/request-context.service';
@@ -15,6 +16,20 @@ function createResponse() {
   emitter.setHeader = jest.fn();
   return emitter;
 }
+
+describe('loggablePath', () => {
+  it('tira a query string e troca segmentos de e-mail por :email', () => {
+    expect(loggablePath('/donors/search?search=52998224725')).toBe('/donors/search');
+    expect(loggablePath('/notifications/suppressed/ana%40x.com')).toBe(
+      '/notifications/suppressed/:email',
+    );
+    expect(loggablePath('/notifications/suppressed/ana@x.com')).toBe(
+      '/notifications/suppressed/:email',
+    );
+    expect(loggablePath('/donors/123/export')).toBe('/donors/123/export');
+    expect(loggablePath('/x/%E0%A4%A')).toBe('/x/%E0%A4%A');
+  });
+});
 
 describe('createRequestLoggingMiddleware', () => {
   let logSpy: jest.SpyInstance;

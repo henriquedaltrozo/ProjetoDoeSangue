@@ -24,9 +24,7 @@ import { FindDonorByUserUseCase } from '../../../application/use-cases/find-dono
 import { FindDonorsUseCase } from '../../../application/use-cases/find-donors.use-case';
 import { ListAuditUseCase } from '../../../application/use-cases/list-audit.use-case';
 import { ListUnfitnessUseCase } from '../../../application/use-cases/list-unfitness.use-case';
-import { RegisterMedicalClearanceUseCase } from '../../../application/use-cases/register-medical-clearance.use-case';
 import { RegisterTemporaryUnfitnessUseCase } from '../../../application/use-cases/register-temporary-unfitness.use-case';
-import { RevokeMedicalClearanceUseCase } from '../../../application/use-cases/revoke-medical-clearance.use-case';
 import { RegisterPermanentUnfitnessUseCase } from '../../../application/use-cases/register-permanent-unfitness.use-case';
 import { RevokePermanentUnfitnessUseCase } from '../../../application/use-cases/revoke-permanent-unfitness.use-case';
 import { UpdateDonorUseCase } from '../../../application/use-cases/update-donor.use-case';
@@ -41,10 +39,12 @@ import {
   type DonorSearchResponse,
   type DataExportResponse,
   type DonorResponse,
+  type DonorSummaryResponse,
   type UnfitnessResponse,
   toAuditResponse,
   toDataExportResponse,
   toDonorResponse,
+  toDonorSummaryResponse,
   toUnfitnessResponse,
 } from '../presenters';
 
@@ -67,8 +67,6 @@ export class DonorsController {
     private readonly deleteUnfitnessUseCase: DeleteUnfitnessUseCase,
     private readonly exportData: ExportDataUseCase,
     private readonly listAudit: ListAuditUseCase,
-    private readonly registerMedicalClearance: RegisterMedicalClearanceUseCase,
-    private readonly revokeMedicalClearance: RevokeMedicalClearanceUseCase,
     private readonly registerPermanentUnfitness: RegisterPermanentUnfitnessUseCase,
     private readonly revokePermanentUnfitness: RevokePermanentUnfitnessUseCase,
   ) {}
@@ -85,28 +83,35 @@ export class DonorsController {
   @Roles(Role.ADMIN)
   @ApiBearerAuth()
   @Get()
-  @ApiOperation({ summary: '[admin] Lista/busca doadores por nome ou CPF, ou pelos ids' })
+  @ApiOperation({
+    summary:
+      '[admin] Lista/busca doadores por nome ou CPF, ou pelos ids. Devolve só o resumo (nome, CPF, ' +
+      'tipo sanguíneo); o cadastro completo sai em GET /donors/:id',
+  })
   async list(
     @Query() query: ListDonorsQueryDto,
     @CurrentUser() user: Actor,
-  ): Promise<DonorResponse[]> {
-    return (await this.findDonors.execute(query.search, user, query.ids)).map(toDonorResponse);
+  ): Promise<DonorSummaryResponse[]> {
+    return (await this.findDonors.execute(query.search, user, query.ids)).map(
+      toDonorSummaryResponse,
+    );
   }
 
-  // Antes de ':id', senão "search" seria lido como o id de um doador.
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   @ApiBearerAuth()
   @Get('search')
   @ApiOperation({
-    summary: '[admin] Busca paginada de doadores por nome ou CPF, ordenada por nome',
+    summary:
+      '[admin] Busca paginada de doadores por palavras inteiras do nome ou pelo CPF completo, dos ' +
+      'cadastros mais recentes para os mais antigos. Devolve só o resumo de cada doador',
   })
   async search(
     @Query() query: SearchDonorsQueryDto,
     @CurrentUser() user: Actor,
   ): Promise<DonorSearchResponse> {
     const result = await this.findDonors.searchPage(query.search, query.page, user);
-    return { ...result, items: result.items.map(toDonorResponse) };
+    return { ...result, items: result.items.map(toDonorSummaryResponse) };
   }
 
   @UseGuards(JwtAuthGuard)
@@ -201,33 +206,6 @@ export class DonorsController {
     @CurrentUser() user: Actor,
   ): Promise<DataExportResponse> {
     return toDataExportResponse(await this.exportData.execute(id, user));
-  }
-
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN)
-  @ApiBearerAuth()
-  @Post(':id/medical-clearance')
-  @ApiOperation({
-    summary:
-      '[admin] Registra a avaliação médica favorável que libera um doador regular com 70 anos ou mais',
-  })
-  async clearMedically(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: Actor,
-  ): Promise<DonorResponse> {
-    return toDonorResponse(await this.registerMedicalClearance.execute(id, user));
-  }
-
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN)
-  @ApiBearerAuth()
-  @Delete(':id/medical-clearance')
-  @ApiOperation({ summary: '[admin] Desfaz a avaliação médica (ex.: nova avaliação desfavorável)' })
-  async revokeClearance(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: Actor,
-  ): Promise<DonorResponse> {
-    return toDonorResponse(await this.revokeMedicalClearance.execute(id, user));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

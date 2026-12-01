@@ -11,7 +11,7 @@ export function requireOwnerOrAdmin(
   donorId: string,
   denialMessage = 'Você não tem acesso a este recurso.',
 ): void {
-  if (actor.role !== Role.ADMIN && actor.donorId !== donorId) {
+  if (actor.role !== Role.ADMIN && (!actor.donorId || actor.donorId !== donorId)) {
     throw new AccessDeniedError(denialMessage);
   }
 }

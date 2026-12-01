@@ -30,8 +30,8 @@ export class RefreshTokenTypeOrmRepository implements RefreshTokenRepository {
     return result.affected === 1;
   }
 
-  async revokeByHash(userId: string, tokenHash: string, when: Date): Promise<void> {
-    await this.repo.update({ userId, tokenHash }, { revokedAt: when });
+  async revokeByHash(tokenHash: string, when: Date): Promise<void> {
+    await this.repo.update({ tokenHash, revokedAt: IsNull() }, { revokedAt: when });
   }
 
   async deleteUserTokens(userId: string): Promise<void> {

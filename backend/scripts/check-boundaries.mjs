@@ -1,24 +1,3 @@
-// Garante as fronteiras de arquitetura do backend (layout: um pacote por serviço + `shared`).
-//
-//   services/<serviço>/src/{domain,application,infrastructure,presentation}   código do serviço
-//   services/<serviço>/src/*.ts                                               raiz de composição (main.ts, módulos)
-//   tests/{unit,integration,support}/<serviço>                                testes do serviço
-//   shared/src/...  e  tests/{unit,integration,support}/shared       mesmo formato, para o código comum
-//
-// Regras:
-//  1. isolamento: um serviço só importa de si mesmo e de `shared`; `shared` nunca importa de um serviço;
-//     nenhum import relativo cruza a fronteira do pacote (o código comum entra pelo alias `@shared/...`);
-//  2. regra de dependência da Clean Architecture em todo pacote (serviços e shared):
-//     domain -> (nada), application -> domain, infrastructure -> application/domain,
-//     presentation -> application/domain (nunca infrastructure);
-//     domain e application também não usam módulos do Node nem pacotes de terceiros (exceto a lista abaixo);
-//  3. imports relativos não saem do backend e aliases desconhecidos são rejeitados;
-//  4. os barrels `@shared/contracts` e `@shared/bootstrap` são reservados à raiz de composição
-//     (arquivos soltos em src/) e aos testes: reexportam tudo e esconderiam dependências entre camadas;
-//  5. a presentation só alcança o domain para enums e errors (para traduzi-los); entidades, value objects
-//     e regras ficam atrás da application, cujos casos de uso devolvem DTOs de saída;
-//  6. o código de produção (src/) nunca importa dos testes (`@src`, `@test` e `@shared/testing` são só dos testes).
-//  As regras 2 e 5 não valem para a raiz de composição nem para os testes.
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -82,12 +61,12 @@ for (const pkg of packages) {
       const name = posix(relative(root, file));
       const inSrc = area === 'src';
       const rest = posix(relative(join(root, dir), file)).split('/');
-      const layer = inSrc && LAYERS.includes(rest[0]) ? rest[0] : null; // null = raiz de composição / testes
+      const layer = inSrc && LAYERS.includes(rest[0]) ? rest[0] : null;
       const isCompositionRoot = inSrc && layer === null;
       const source = readFileSync(file, 'utf8');
 
       for (const [, specifier] of source.matchAll(importRe)) {
-        let target = null; // { pkgName, area, layer, path } do destino, quando é código do projeto
+        let target = null;
         if (specifier.startsWith('.')) {
           const abs = resolve(dirname(file), specifier);
           const loc = locate(abs);
@@ -143,26 +122,21 @@ for (const pkg of packages) {
         }
 
         if (target) {
-          // 1. isolamento entre pacotes
           if (target.pkgName !== pkg.name && target.pkgName !== 'shared') {
             violations.push(`${name}: o pacote ${pkg.name} não pode importar do pacote ${target.pkgName} (${specifier})`);
           }
-          // 6. produção não importa de test/
           if (inSrc && target.area === 'test') {
             violations.push(`${name}: código de produção não pode importar dos testes (${specifier})`);
           }
-          // 5. presentation -> domain só enums e errors
           if (layer === 'presentation' && target.area === 'src' && target.layer === 'domain') {
             if (!/^domain\/(enums|errors)(\/|$)/.test(target.path)) {
               violations.push(`${name}: a presentation só pode importar enums e errors do domain (${specifier})`);
             }
           }
-          // 2. regra de dependência
           if (layer && target.area === 'src' && target.layer && FORBIDDEN[layer].includes(target.layer)) {
             violations.push(`${name}: a camada ${layer} não pode importar ${target.layer} (${specifier})`);
           }
         } else if (layer && ALLOWED[layer] && !ALLOWED[layer].some((re) => re.test(specifier))) {
-          // pacote de terceiros / módulo do Node dentro de domain ou application
           violations.push(`${name}: a camada ${layer} não pode depender de ${specifier}`);
         }
       }

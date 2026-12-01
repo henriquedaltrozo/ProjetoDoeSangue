@@ -14,6 +14,8 @@ export interface NotificationLogRepository {
    * Devolve quantos registros foram alterados.
    */
   erasePersonalData(userId: string, donorId: string | null, marker: string): Promise<number>;
+  /** [LGPD] Índices cegos dos endereços que já receberam e-mail do titular (inclusive e-mails antigos). */
+  recipientIndexesOf(userId: string, donorId: string | null): Promise<string[]>;
   /** Uma página do registro de envios, mais recentes primeiro, opcionalmente de um status. */
   listPage(
     page: number,

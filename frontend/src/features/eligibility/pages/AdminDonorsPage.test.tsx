@@ -87,7 +87,7 @@ describe('AdminDonorsPage', () => {
 
     await vi.waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent('?q=joao'))
     expect(screen.getByTestId('url')).not.toHaveTextContent('page')
-    expect(eligibilityApi.searchDonors).toHaveBeenLastCalledWith('joao', 1)
+    await vi.waitFor(() => expect(eligibilityApi.searchDonors).toHaveBeenLastCalledWith('joao', 1))
   })
 
   it('não busca com menos de 2 caracteres', () => {

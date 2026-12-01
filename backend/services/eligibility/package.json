@@ -10,8 +10,7 @@
     "start:prod": "node dist/services/eligibility/src/main.js",
     "test": "jest",
     "test:integration": "jest --roots ../../tests/integration/eligibility --runInBand --forceExit",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "reencrypt": "node dist/services/eligibility/src/infrastructure/scripts/reencrypt-gcm.js"
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@nestjs/axios": "catalog:",

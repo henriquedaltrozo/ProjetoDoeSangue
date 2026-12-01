@@ -1,8 +1,6 @@
 import { z } from 'zod'
 import { onlyDigits } from '@/shared/lib/masks'
 
-// --- [admin] ---
-
 /** Dias da semana do horário de funcionamento (chaves que o backend aceita), de domingo a sábado. */
 export const WEEKDAYS = [
   { key: 'dom', label: 'Domingo' },
@@ -29,7 +27,6 @@ export const createUnitSchema = z
       .string()
       .regex(/^[A-Za-z]{2}$/, 'UF deve ter 2 letras.')
       .toUpperCase(),
-    // Com ou sem máscara: sai só com os dígitos (DDD + número, 10 ou 11 dígitos).
     phone: z
       .string()
       .transform(onlyDigits)
@@ -51,7 +48,6 @@ export const createUnitSchema = z
       }
     })
   })
-  // O backend recebe { "seg": ["08:00-17:00"], ... } só com os dias marcados (ou nada).
   .transform(({ hours, ...rest }) => {
     const operatingHours: Record<string, string[]> = {}
     hours.forEach((day, i) => {

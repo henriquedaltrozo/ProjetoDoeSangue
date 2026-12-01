@@ -26,10 +26,10 @@ tentar uma transação distribuída entre bancos/serviços diferentes. Esse padr
 lugares:
 
 - `auth-service`, ao registrar um doador: se a chamada para criar o `Donor` no
-  `eligibility-service` falhar, o `User` recém-criado é apagado (`RegisterDonorUseCase`, em `backend/application/auth/use-cases/register-donor.use-case.ts`).
+  `eligibility-service` falhar, o `User` recém-criado é apagado (`RegisterDonorUseCase`, em `backend/services/auth/src/application/use-cases/register-donor.use-case.ts`).
 - `scheduling-service`, ao criar um agendamento: se a chamada de avaliação de elegibilidade ao
   `eligibility-service` falhar (não "negar" - falhar mesmo), a reserva de vaga já feita é desfeita
-  (`CreateAppointmentUseCase`, em `backend/application/scheduling/use-cases/appointment/create-appointment.use-case.ts`).
+  (`CreateAppointmentUseCase`, em `backend/services/scheduling/src/application/use-cases/appointment/create-appointment.use-case.ts`).
 
 ## 2. Visão geral
 
@@ -90,14 +90,14 @@ mesmo padrão de `refresh_tokens`: só o hash SHA-256 é persistido, nunca o tok
 | `createdAt`      | timestamptz             |                                                                       |
 
 `POST /auth/forgot-password` sempre enfileira (best-effort, via BullMQ - ver seção 6) um e-mail
-de redefinição com o link e o token; o token só volta também na própria resposta da API
-(`resetToken`) quando nenhum provedor SMTP real está configurado (`SMTP_HOST` vazio) - o modo
-"simulado" que este projeto sempre teve, mantido como padrão para não exigir credenciais reais em
-dev/CI. Configurando `SMTP_HOST` (e demais `SMTP_*`, ver `.env.example`) o e-mail passa a ser
+de redefinição com o link e o token. Sem provedor SMTP (`SMTP_HOST` vazio, envio só simulado), o
+token só volta também na própria resposta da API (`resetToken`) com a opção explícita
+`EXPOSE_RESET_TOKEN=true` e fora de produção - para testes e demonstrações sem e-mail. Desligada por
+padrão: senão qualquer pessoa que soubesse um e-mail trocaria a senha da conta de um serviço que
+subisse sem `NODE_ENV` ou sem SMTP. Sem a opção (e sempre em produção), o link fica só no log do
+auth-service. Configurando `SMTP_HOST` (e demais `SMTP_*`, ver `.env.example`) o e-mail passa a ser
 enviado de verdade (via `NodemailerMailSender`, Nodemailer/SMTP - compatível com SendGrid, SES, Gmail,
-Mailtrap, ...) e o token deixa de aparecer na resposta, por segurança. Em produção
-(`NODE_ENV=production`) o token nunca volta na resposta, mesmo sem SMTP: senão qualquer pessoa que
-soubesse um e-mail trocaria a senha da conta. Nesse caso o link fica só no log do auth-service.
+Mailtrap, ...) e o token nunca aparece na resposta.
 
 A validade curta (15min, reduzida a partir de um 1h inicial) e o rate limiting em
 `POST /auth/forgot-password` (5 requisições / 15min por IP) e `POST /auth/reset-password` (10
@@ -119,34 +119,34 @@ completas: ver `03-regras-elegibilidade.md`).
 | `nameIndexes`                  | text[] (GIN)                    | HMAC de cada palavra do nome, sem acento e em minúsculas (índice cego, seção 8.1) |
 | `cpf`                          | text (cifrado 🔒)                | só dígitos antes de cifrar                              |
 | `cpfIndex`                     | varchar(64), único               | HMAC-SHA-256 do CPF (índice cego); garante a unicidade e a busca exata |
-| `birthDate`                | text (cifrado 🔒)                | data ISO `AAAA-MM-DD` antes de cifrar                   |
-| `sex`                          | enum (`M`, `F`)                   |                                                      |
+| `birthDate`                | text (cifrado 🔒)                | data ISO `AAAA-MM-DD` antes de cifrar; nula na conta excluída |
+| `sex`                          | text (cifrado 🔒)                 | `M` ou `F` antes de cifrar; decide o intervalo e o limite anual |
 | `phone`                        | text, nullable (cifrado 🔒)       | opcional: o doador pode informar no cadastro (só dígitos, DDD + número) ou depois, e altera ou apaga no perfil, via `PATCH /donors/:id`; vazio após a anonimização |
 | `email`                        | text (cifrado 🔒)                 | o e-mail de contato, copiado do cadastro da conta |
 | `weightKg`                         | varchar (cifrado 🔒)              | não editável após o cadastro (afeta elegibilidade)      |
-| `bloodType`                  | varchar, nullable (cifrado 🔒, determinístico) | opcional no cadastro ("se souber"); editável depois |
+| `bloodType`                  | varchar, nullable (cifrado 🔒)   | opcional no cadastro ("se souber"); editável depois |
+| `bloodTypeIndex`             | varchar(64), nullable (índice)   | HMAC-SHA-256 do tipo sanguíneo (índice cego, seção 8.1), usado no filtro das campanhas urgentes |
 | `healthDataConsentAt`        | timestamptz, nullable            | [LGPD] quando o doador consentiu com o uso dos dados de saúde; o cadastro só é aceito com o consentimento (nulo em cadastros anteriores a ele) |
 | `consentTermVersion`         | varchar(20), nullable            | [LGPD] versão do termo aceito no cadastro (texto em `10-termo-consentimento.md`); um cadastro que cita outra versão é recusado; nulo em cadastros anteriores |
 | `healthDataLegalBasis`       | varchar(20), nullable            | [LGPD] base legal dos dados de saúde: `LGPD_ART_11_I` (consentimento específico) |
 | `personalDataLegalBasis`     | varchar(20), nullable            | [LGPD] base legal dos demais dados pessoais: `LGPD_ART_7_I` (consentimento) |
 | `emailVerified`              | boolean, default `true`          | espelho da confirmação do e-mail no auth (`false` num cadastro novo até o link ser aberto): sem ela, o doador não recebe campanha nem "já pode doar" |
 | `receiveAlerts`              | boolean, default `true`          | aceita e-mails de campanhas urgentes e de "você já pode doar" (desmarcado em Meu perfil); os e-mails de agendamento e de segurança da conta saem sempre |
-| `lastDonationAt`                 | date, nullable                   | informado (opcional) no cadastro; atualizado internamente ao concluir uma doação |
+| `lastDonationAt`                 | text, nullable (cifrado 🔒)       | data ISO antes de cifrar; informado (opcional) no cadastro; atualizado internamente ao concluir uma doação |
+| `donationDates`                  | text (cifrado 🔒)                 | lista JSON das doações dos últimos 12 meses (limite anual), cifrada por inteiro |
 | `guardianName`                   | text, nullable (cifrado 🔒)       | menores de 18: responsável legal declarado              |
-| `guardianConsentDeclared`        | boolean, default `false`          | menores de 18: confirmou que levará o termo assinado    |
-| `donatedBefore60`                | boolean, nullable                 | 60 anos ou mais: declarou ter doado antes dos 60 (`null` = não respondeu) |
-| `regularDonorDeclared`           | boolean, default `false`          | 70 anos ou mais: declarou ser doador voluntário regular |
-| `medicalClearanceAt`, `medicalClearanceBy` | date / uuid, nullable   | 70 anos ou mais: avaliação médica favorável registrada pelo admin; vale 12 meses |
-| `permanentUnfit`                | boolean, default `false`          |                                                      |
+| `guardianConsentDeclared`        | text (cifrado 🔒, booleano)       | menores de 18: confirmou que levará o termo assinado    |
+| `hasDonated`                | text, nullable (cifrado 🔒, booleano) | de 61 a 69 anos: declarou se já doou alguma vez (`null` = não respondeu) |
+| `permanentUnfit`                | text (cifrado 🔒, booleano)       | inaptidão definitiva registrada                      |
 | `permanentUnfitnessReason`        | text, nullable (cifrado 🔒)        |                                                      |
 | `active`                          | boolean, default `true`           |                                                      |
 | `version`                         | integer, default `1`              | concorrência otimista (o repositório confere a versão lida antes de gravar) |
 | `createdAt`/`updatedAt`            | timestamptz                      |                                                      |
 
-`weightKg`, `birthDate` e `cpf` são deliberadamente **não editáveis** via API depois do
-cadastro: são exatamente os campos usados no cálculo de elegibilidade (idade e peso mínimos), e
-permitir edição livre abriria uma forma de burlar o motor de regras. `phone` e `bloodType`
-não entram nesse cálculo, então podem ser atualizados livremente.
+`weightKg`, `birthDate` e `cpf` podem ser corrigidos pelo doador no perfil (`PATCH /donors/:id`), e a
+elegibilidade é recalculada na avaliação seguinte. O sistema confia no que o doador declara; a equipe
+confere a identidade e a idade na unidade. Com a conta excluída (`active = false`), o cadastro não pode
+mais ser alterado nem avaliado (`409`).
 
 A altura não é coletada: nenhuma regra a usava (o critério da Portaria é só o peso mínimo), e pelo
 princípio da minimização da LGPD um dado de saúde sem uso não deve ser coletado. A migration
@@ -169,16 +169,16 @@ inaptidão temporária).
 | `id`                    | uuid (PK)                        |                                                     |
 | `donorId`               | uuid (FK → `donors`)             |                                                     |
 | `reason`                 | text (cifrado 🔒)                  | texto livre digitado pelo admin                      |
-| `category`              | enum (`CLINIC`, `BEHAVIORAL`, `LABORATORY`, `OTHER`) | |
-| `startDate`             | date                              |                                                     |
-| `expectedEndDate`         | date, nullable                     | estimativa; se `null`, o período fica em aberto até uma `actualEndDate` ser lançada |
-| `actualEndDate`            | date, nullable                     | setado ao encerrar antecipadamente um período em aberto (`PATCH /donors/:id/unfitness/:unfitnessId/end`, admin): o dia em que o doador fica liberado |
+| `category`              | text (cifrado 🔒)                  | `CLINIC`, `BEHAVIORAL`, `LABORATORY` ou `OTHER` antes de cifrar |
+| `startDate`             | text (cifrado 🔒)                  | data ISO antes de cifrar                            |
+| `expectedEndDate`         | text, nullable (cifrado 🔒)        | estimativa; se `null`, o período fica em aberto até uma `actualEndDate` ser lançada |
+| `actualEndDate`            | text, nullable (cifrado 🔒)        | setado ao encerrar antecipadamente um período em aberto (`PATCH /donors/:id/unfitness/:unfitnessId/end`, admin): o dia em que o doador fica liberado |
 | `registeredBy`          | uuid, nullable                     | id do admin (`auth.users.id`) que registrou        |
 | `createdAt`              | timestamptz                        |                                                     |
 
 Um período está "ativo hoje" quando `startDate <= hoje` **e**, se encerrado, `hoje < actualEndDate`;
-senão, `expectedEndDate` é nulo ou `hoje <= expectedEndDate` - a query exata está em
-`UnfitnessRepository.findActive`.
+senão, `expectedEndDate` é nulo ou `hoje <= expectedEndDate`. Como as datas ficam cifradas, o banco só filtra pelo doador
+e a regra é aplicada no código (`TemporaryUnfitness#isActiveAt`, usada por `UnfitnessRepository.findActive`).
 
 ### 4.3 `eligibility_assessments`
 
@@ -195,10 +195,10 @@ tela (o painel mostra só a situação atual do doador); servem de registro, fic
 | `id`                         | uuid (PK)                                          |                                                          |
 | `donorId`                    | uuid (FK → `donors`)                               |                                                          |
 | `appointmentId`                | uuid, nullable                                      | referência lógica a `scheduling.appointments.id`, quando a avaliação foi disparada por um agendamento |
-| `result`                    | enum (`ELIGIBLE`, `TEMPORARY_UNFIT`, `PERMANENT_UNFIT`) |                                                          |
-| `reasons`                       | jsonb (array de `IneligibilityReason`)              | vazio quando `ELIGIBLE`                                       |
-| `notices`                       | jsonb (array de `AssessmentNotice`), default `[]`   | avisos de uma avaliação apta (ex.: levar o termo do responsável) |
-| `nextEligibilityDate`        | date, nullable                                      | a maior das datas candidatas entre os motivos (ver `03-regras-elegibilidade.md`) |
+| `result`                    | text (cifrado 🔒)                                  | `ELIGIBLE`, `TEMPORARY_UNFIT` ou `PERMANENT_UNFIT` antes de cifrar |
+| `reasons`                       | text (cifrado 🔒, lista JSON de `IneligibilityReason`) | vazio quando `ELIGIBLE`                                       |
+| `notices`                       | text (cifrado 🔒, lista JSON de `AssessmentNotice`) | avisos de uma avaliação apta (ex.: levar o termo do responsável) |
+| `nextEligibilityDate`        | text, nullable (cifrado 🔒)                         | a maior das datas candidatas entre os motivos (ver `03-regras-elegibilidade.md`) |
 | `origin`                        | enum (`DONOR_QUERY`, `APPOINTMENT_VALIDATION`)     | quem disparou a avaliação                                  |
 | `assessedAt`                    | timestamptz                                         |                                                          |
 
@@ -267,9 +267,10 @@ schema) e opcionalmente para `campaigns`.
 | `status`                                  | enum, default `SCHEDULED`                                                                                                 | ver máquina de estados abaixo |
 | `assessmentEligibilityId`                  | uuid, nullable                                                                                                          | referência lógica a `eligibility.eligibility_assessments.id` |
 | `eligibilityNotices`                       | jsonb (array de `AssessmentNotice`), default `[]`                                                                       | avisos da avaliação que confirmou o agendamento (ex.: menor deve levar o termo do responsável) |
-| `cancellationReason`                          | text, nullable                                                                                                        |             |
+| `cancellationReason`                          | text, nullable (cifrado 🔒) | texto livre; apagado na exclusão da conta |
 | `confirmedAt`                                | timestamptz, nullable                                                                                                  | preenchido quando o doador (ou um admin) confirma a presença |
 | `checkinAt`, `completedAt`                       | timestamptz, nullable                                                                                              |             |
+| `guardianConsentCheckedAt`, `guardianConsentCheckedBy` | timestamptz e uuid, nullable | menor de 18: quando a equipe conferiu, no check-in, o termo assinado pelo responsável, e o admin que conferiu (referência lógica a `auth.users.id`) |
 | `createdAt`/`updatedAt`                             | timestamptz                                                                                                       |             |
 
 Índice composto `(collectionUnitId, dateTime)`: é exatamente a consulta usada para checar
@@ -379,38 +380,39 @@ esses dados, além do que já é padrão no projeto (bcrypt para senhas, hash SH
 `backend/shared/src/infrastructure/persistence/crypto/encrypted-column.transformer.ts` expõe `encryptedColumn(...)`, um
 `ValueTransformer` do TypeORM (AES-256-GCM, com etiqueta de autenticação: valor adulterado no banco falha na leitura) aplicado às colunas de saúde do `eligibility-service`:
 `donors.completeName`, `donors.cpf`, `donors.birthDate`, `donors.phone`, `donors.email`, `donors.weightKg`,
-`donors.bloodType`, `donors.permanentUnfitnessReason`, `donors.guardianName` e `temporary_unfitness.reason`
-(eligibility); `users.email`, `users.name` e `users.pendingEmail` (auth); `notification_logs.recipient`,
-`subject`, `message`, `error` e `suppressed_recipients.email` (notification). Ver seções 3.1, 4.1/4.2 e 6. A chave vem de `DATA_ENCRYPTION_KEY` (32
+`donors.bloodType`, `donors.permanentUnfitnessReason`, `donors.guardianName`, `donors.sex`, `donors.lastDonationAt`,
+`donors.donationDates`, `donors.permanentUnfit`, as declarações (`guardianConsentDeclared` e
+`hasDonated`); `temporary_unfitness.reason`, `category`, `startDate`,
+`expectedEndDate` e `actualEndDate`; `eligibility_assessments.result`, `reasons`, `notices` e `nextEligibilityDate`
+(eligibility, migration `1763300000000-encrypt-health-data`); `users.email`, `users.name` e `users.pendingEmail` (auth); `notification_logs.recipient`,
+`subject`, `message`, `error` e `suppressed_recipients.email` (notification); `appointments.cancellationReason` (scheduling, migration
+`1763500000000-encrypt-cancellation-reason`; os eventos do outbox não levam o motivo). Ver seções 3.1, 4.1/4.2 e 6. A chave vem de `DATA_ENCRYPTION_KEY` (32
 bytes; ver `.env.example`), lida diretamente de `process.env` porque um `ValueTransformer` é
 instanciado fora do container de DI do Nest.
 
-Formato gravado: `gcm:` + base64(iv, etiqueta, texto cifrado). Valores antigos (AES-256-CBC, sem
-prefixo) continuam legíveis, mas a busca por igualdade em `bloodType` só encontra linhas já
-migradas: rode **uma vez** `npm run reencrypt` em `backend/main/eligibility` (depois do build) para
-regravar tudo em GCM. O script é idempotente e roda numa transação.
+Formato gravado: `gcm:` + base64(iv, etiqueta, texto cifrado). Valores no formato
+anterior (AES-256-CBC, sem prefixo) continuam legíveis.
 
 Duas variantes:
 
 - **IV aleatório** (padrão): cada gravação produz um texto cifrado diferente, mesmo para o mesmo
-  valor - mais seguro, mas não permite buscar/comparar por igualdade no banco. Usado em
-  `weightKg`, `permanentUnfitnessReason`, `guardianName` e `reason` (nenhum é filtrado por igualdade).
+  valor - mais seguro, mas não permite buscar/comparar por igualdade no banco. Usado em todas as
+  colunas cifradas, inclusive o tipo sanguíneo; a busca por igualdade usa um índice cego (seção 8.1).
 - **IV determinístico** (`{ deterministic: true }`): o IV é derivado via HMAC do próprio texto
-  puro, então o mesmo valor sempre produz o mesmo texto cifrado - preserva `WHERE coluna = ...`.
-  Usado só em `bloodType`, porque `ListContactsUseCase` filtra doadores por tipo
-  sanguíneo exato (campanhas de urgência). Trade-off aceito: um adversário com acesso ao banco
-  aprende quando dois registros compartilham o mesmo valor (não o valor em si) - insuficiente para
-  produção real (onde uma coluna de índice cego separada seria preferível), suficiente para o
-  escopo deste TCC.
+  puro, então o mesmo valor sempre produz o mesmo texto cifrado. Era usado no `bloodType` para o
+  filtro das campanhas urgentes, mas com só 8 tipos possíveis a contagem dos textos cifrados iguais
+  revelava a distribuição dos tipos. A migration `1763300000000-encrypt-health-data` trocou o
+  `bloodType` por IV aleatório mais o índice cego `bloodTypeIndex`; a opção continua no transformador
+  só para as migrations antigas.
 
 ### Índice cego e JSON selado
 
 Um valor cifrado com IV aleatório não pode ser consultado nem tornado único pelo banco. Para o CPF, o e-mail e as
 palavras do nome, a coluna cifrada ganha uma coluna auxiliar com o HMAC-SHA-256 do valor normalizado
 (`shared/.../crypto/blind-index.ts`), calculado com a subchave `doesangue:blind-index:v1`, derivada de
-`DATA_ENCRYPTION_KEY`, e com o propósito (`cpf`, `email`, `name-word`) misturado à entrada, para que o mesmo texto
-não produza o mesmo índice em colunas diferentes. A unicidade (`cpfIndex`, `emailIndex`) e a busca exata usam essas
-colunas. O nome é indexado por palavra (sem acento, em minúsculas, com 2 ou mais letras), e a busca compara palavras
+`DATA_ENCRYPTION_KEY`, e com o propósito (`cpf`, `email`, `name-word`, `blood-type`) misturado à entrada, para que o
+mesmo texto não produza o mesmo índice em colunas diferentes. A unicidade (`cpfIndex`, `emailIndex`), a busca exata e o
+filtro por tipo sanguíneo das campanhas (`bloodTypeIndex`) usam essas colunas. O nome é indexado por palavra (sem acento, em minúsculas, com 2 ou mais letras), e a busca compara palavras
 inteiras (`nameIndexes @> :palavras`). O índice revela quando dois registros têm o mesmo CPF, e-mail ou palavra, e
 um atacante com a chave pode testar valores candidatos; sem a chave, não.
 
@@ -418,9 +420,11 @@ O corpo dos trabalhos da fila de notificações (BullMQ/Redis) e os avisos de co
 são cifrados por inteiro (`sealJson`, formato `{ "sealed": "gcm:..." }`) no serviço de origem e abertos só no
 consumidor (porta `JOB_PAYLOAD_OPENER`). Registros antigos, sem selo, ainda são lidos.
 
-Fora desta cifragem ficam, por decisão deste protótipo, as datas de doação, os resultados das avaliações de
-elegibilidade e o motivo de cancelamento. O disco, os backups e o tráfego dependem da infraestrutura, e a chave é lida
-do ambiente, sem KMS nem rotação.
+Ficam em claro, no eligibility, só o que o banco precisa filtrar ou que não é dado do doador: os ids, as flags
+operacionais (`active`, `receiveAlerts`, `emailVerified`), o registro do consentimento (data, versão do termo e base
+legal) e a origem e a data das avaliações. No scheduling, o status e o horário dos
+agendamentos continuam em claro, porque a contagem de vagas sob trava é feita pelo banco, e o motivo de cancelamento
+também. O disco, os backups e o tráfego dependem da infraestrutura, e a chave é lida do ambiente, sem KMS nem rotação.
 
 As migrations `1763100000000-encrypt-*` (uma por serviço) cifram os dados existentes, criam os índices e têm `down`.
 
@@ -434,8 +438,9 @@ sem afetar login/refresh/demais rotas.
 
 ### 8.3 Log de auditoria de acesso ao perfil
 
-Todo acesso relevante ao perfil de um doador através do `DonorsController` (visualizar, atualizar,
-listar/registrar/end inaptidões, exportar, anonimizar) grava uma linha em
+Todo acesso da equipe ao perfil de um doador (visualizar, buscar, consultar a elegibilidade,
+listar/registrar/end inaptidões, ver o histórico, exportar) e toda alteração, inclusive as do próprio
+doador e a anonimização, grava uma linha em
 `audit_accesses` (seção 4.4) com quem acessou, o papel e a ação. Consultável por um admin em
 `GET /donors/:id/audit`. Uma falha ao gravar auditoria é logada mas nunca propagada -
 `AuditoriaService#registrar` nunca lança.
@@ -453,11 +458,13 @@ listar/registrar/end inaptidões, exportar, anonimizar) grava uma linha em
   esquecida aberta não basta): como não há transação distribuída entre schemas (seção 1), a operação
   é orquestrada pelo `auth-service`:
   1. pede ao `scheduling-service` (`POST /appointments/internal/donors/:id/cancel-open`, interno)
-     que cancele os agendamentos em aberto e tire da fila os lembretes, que levam nome e e-mail;
+     que cancele os agendamentos em aberto, apague o motivo dos já cancelados (texto livre) e tire da fila
+     os lembretes, que levam nome e e-mail;
   2. pede ao `eligibility-service` (`POST /donors/:id/anonymize`, interno) para descaracterizar
-     nome/CPF/telefone/e-mail do `Donor` e redigir motivos em texto livre;
+     nome/CPF/telefone/e-mail do `Donor`, apagar a data de nascimento e redigir motivos em texto livre;
   3. enfileira o job `erase-personal-data`, com que o `notification-service` troca destinatário e
-     texto dos e-mails já enviados ao titular (`sent_notifications`) por um marcador;
+     texto dos e-mails já enviados ao titular (`sent_notifications`) por um marcador e tira os endereços
+     dele da lista de bloqueados (`suppressed_recipients`);
   4. anonimiza o próprio `User`, revoga refresh tokens, tokens de reset pendentes e os tokens de
      acesso já emitidos (seção 4 do docs/06). É uma
   anonimização (soft), não uma exclusão física de linha: preserva dados não identificantes

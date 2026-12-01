@@ -22,4 +22,8 @@ export class ConfigAuthSettings implements AuthSettings {
   get production(): boolean {
     return this.config.get<string>('NODE_ENV') === 'production';
   }
+
+  get exposeResetToken(): boolean {
+    return this.config.get<string>('EXPOSE_RESET_TOKEN') === 'true';
+  }
 }

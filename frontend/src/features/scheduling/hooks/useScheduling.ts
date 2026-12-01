@@ -1,6 +1,7 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ListAppointmentsFilter } from '@/features/scheduling/api/scheduling.api'
 import * as schedulingApi from '@/features/scheduling/api/scheduling.api'
+import { isOpenForDonor } from '@/features/scheduling/lib/attendance'
 import { QUERY_KEYS } from '@/shared/api/queryKeys'
 import { useInvalidatingMutation } from '@/shared/api/useInvalidatingMutation'
 
@@ -43,8 +44,6 @@ export function useConfirmAttendanceByToken() {
   return useMutation({ mutationFn: schedulingApi.confirmAttendanceByToken })
 }
 
-// --- Operações administrativas ---
-
 const UNITS_KEYS = [QUERY_KEYS.units, QUERY_KEYS.allUnits]
 
 /** Recarrega sozinha a cada minuto: mostra agendamentos novos sem o admin recarregar a página. */
@@ -58,6 +57,16 @@ export function useAdminAppointments(filter: ListAppointmentsFilter) {
   })
 }
 
+/** [admin] O agendamento em aberto de um doador (no máximo um), ou undefined se não há. */
+export function useDonorOpenAppointment(donorId: string) {
+  const filter: ListAppointmentsFilter = { donorId }
+  const appointments = useQuery({
+    queryKey: [...QUERY_KEYS.adminAppointments, filter],
+    queryFn: () => schedulingApi.listAppointments(filter),
+  })
+  return appointments.data?.find((a) => isOpenForDonor(a, Date.now()))
+}
+
 /** [admin] Cancela pela equipe (ex.: o check-in foi recusado na reavaliação de elegibilidade). */
 export function useStaffCancel() {
   return useInvalidatingMutation(
@@ -66,8 +75,16 @@ export function useStaffCancel() {
   )
 }
 
+/**
+ * Recarrega a lista também na recusa: a reavaliação do check-in pode descobrir que o doador é menor de
+ * 18 anos, e o agendamento passa a pedir a conferência do termo.
+ */
 export function useCheckin() {
-  return useInvalidatingMutation(schedulingApi.checkin, [QUERY_KEYS.adminAppointments])
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: schedulingApi.checkin,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminAppointments }),
+  })
 }
 
 export function useComplete() {

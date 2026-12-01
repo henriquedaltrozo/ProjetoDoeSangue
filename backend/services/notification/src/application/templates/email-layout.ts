@@ -61,8 +61,6 @@ function renderHtml(content: EmailContent): string {
     ...(content.afterAction ?? []).map(paragraph),
   ].join('');
   return (
-    // pt-BR declarado (e sem tradução automática): o Gmail/Chrome às vezes "traduzem" o português
-    // para português e estragam o texto.
     '<!doctype html><html lang="pt-BR" translate="no"><head><meta charset="utf-8">' +
     '<meta http-equiv="Content-Language" content="pt-BR"><meta name="google" content="notranslate">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1"></head>' +

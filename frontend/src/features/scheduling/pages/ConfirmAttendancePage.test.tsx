@@ -31,7 +31,6 @@ describe('ConfirmAttendancePage', () => {
     vi.resetAllMocks()
   })
 
-  // O Vitest está sem `globals`, então o Testing Library não limpa o DOM sozinho entre os testes.
   afterEach(() => {
     cleanup()
   })
@@ -62,7 +61,6 @@ describe('ConfirmAttendancePage', () => {
     await userEvent.click(screen.getByRole('button', { name: /confirmar minha presença/i }))
 
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/presença confirmada/i))
-    // O TanStack Query v5 passa um segundo argumento (contexto da mutation) ao mutationFn.
     expect(vi.mocked(schedulingApi.confirmAttendanceByToken).mock.calls[0][0]).toBe('abc.def')
     expect(screen.queryByRole('button', { name: /confirmar minha presença/i })).not.toBeInTheDocument()
   })

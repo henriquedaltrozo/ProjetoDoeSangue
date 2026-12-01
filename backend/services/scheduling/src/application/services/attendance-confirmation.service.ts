@@ -29,8 +29,6 @@ export class AttendanceConfirmationService {
     try {
       saved = await this.appointments.save(appointment);
     } catch (err) {
-      // Duas confirmações ao mesmo tempo (ex.: duplo clique no link): se a outra já confirmou,
-      // o resultado é o mesmo e a operação continua idempotente; qualquer outra mudança é conflito.
       const current =
         err instanceof ConflictError && (await this.appointments.findById(appointment.id));
       if (current && current.status === AppointmentStatus.CONFIRMED) return current;

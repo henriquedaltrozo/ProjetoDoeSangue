@@ -4,6 +4,7 @@ import Redis from 'ioredis';
 import { AvailabilityCache } from '../../application/ports';
 import { AvailabilityQuery } from '../../domain/appointment';
 import { toBusinessDate } from '@shared/domain/time';
+import { redisConnection } from '@shared/infrastructure/config';
 
 /**
  * Cache-aside simples sobre Redis para os horários disponíveis (ver stack,
@@ -19,13 +20,9 @@ export class RedisAvailabilityCache implements AvailabilityCache, OnModuleDestro
 
   constructor(config: ConfigService) {
     this.client = new Redis({
-      host: config.get<string>('REDIS_HOST', 'localhost'),
-      port: config.get<number>('REDIS_PORT', 6379),
+      ...redisConnection(config),
       lazyConnect: true,
       maxRetriesPerRequest: 1,
-      // Reconecta em segundo plano (até a cada 30 s): sem isso, uma queda do Redis desligaria o
-      // cache até reiniciar o serviço. Enquanto estiver desconectado, os comandos falham na hora
-      // (sem fila offline) e o caso de uso segue direto no banco.
       retryStrategy: (times) => Math.min(times * 1000, 30_000),
       enableOfflineQueue: false,
     });
@@ -63,7 +60,6 @@ export class RedisAvailabilityCache implements AvailabilityCache, OnModuleDestro
   }
 
   async invalidateDay(collectionUnitId: string, dateTime: Date): Promise<void> {
-    // Mesma chave que a consulta usa: o dia de calendário em Brasília.
     const key = this.key(collectionUnitId, toBusinessDate(dateTime));
     try {
       await this.client.del(key);

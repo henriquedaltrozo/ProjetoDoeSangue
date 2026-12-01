@@ -40,8 +40,6 @@ export class EligibilityHttpGateway implements EligibilityGateway {
       if (err instanceof RemoteCallError && err.status === 409) {
         throw new ConflictError(err.remoteMessage ?? 'CPF já cadastrado.');
       }
-      // Dados recusados pelo eligibility (ex.: menor sem o responsável informado): a mensagem dele
-      // diz ao usuário o que corrigir.
       if (err instanceof RemoteCallError && err.status === 400) {
         throw new InvalidEntryError(err.remoteMessage ?? 'Dados do cadastro inválidos.');
       }

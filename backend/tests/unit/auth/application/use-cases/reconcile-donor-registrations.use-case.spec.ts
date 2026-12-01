@@ -38,7 +38,6 @@ describe('ReconcileDonorRegistrationsUseCase', () => {
 
     expect(await useCase.execute()).toEqual({ linked: 1, removed: 0, skipped: 0 });
     expect((await env.users.findById(user.id))?.donorId).toBe('donor-9');
-    // Concluído pela reconciliação, o cadastro também recebe as boas-vindas (com o link de confirmação).
     expect(env.accountNotices.payloads()).toEqual([
       expect.objectContaining({
         type: 'welcome',

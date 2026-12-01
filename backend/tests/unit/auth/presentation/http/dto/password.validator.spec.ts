@@ -12,7 +12,6 @@ describe('MaxPasswordBytes', () => {
 
   it('recusa senha acima de 72 bytes, contando acentos como mais de um byte', () => {
     expect(errorsFor('a'.repeat(73))).toHaveLength(1);
-    // 40 "ç" = 80 bytes em UTF-8, embora sejam só 40 caracteres.
     expect(errorsFor('ç'.repeat(40))).toHaveLength(1);
   });
 });

@@ -19,7 +19,7 @@ export interface DonorSearchPage {
 }
 
 /**
- * [admin] Busca doadores por nome ou CPF (parcial), ou pelos ids (ex.: os nomes de uma lista de
+ * [admin] Busca doadores por palavras inteiras do nome ou pelo CPF completo, ou pelos ids (ex.: os nomes de uma lista de
  * agendamentos). Cada doador listado entra na trilha de auditoria (ação SEARCH): a lista mostra
  * nome e CPF.
  */
@@ -40,7 +40,8 @@ export class FindDonorsUseCase {
   }
 
   /**
-   * Busca paginada por nome ou CPF, ordenada por nome. Só os doadores da página exibida entram na
+   * Busca paginada por nome ou CPF, dos cadastros mais recentes para os mais antigos (o nome fica
+   * cifrado, então não há como ordenar por ele no banco). Só os doadores da página exibida entram na
    * auditoria: os das outras páginas não aparecem na tela.
    */
   async searchPage(search: string, page: number, actor: Actor): Promise<DonorSearchPage> {

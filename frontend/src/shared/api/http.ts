@@ -4,8 +4,6 @@ import type { AuthResponseDto } from '@/shared/types'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
 
-// withCredentials: o refresh token vive num cookie httpOnly, que o navegador só envia
-// (e aceita) em requisições "com credenciais" para o gateway.
 export const http = axios.create({ baseURL: API_URL, withCredentials: true })
 
 http.interceptors.request.use((config) => {
@@ -30,12 +28,22 @@ interface RetriableConfig extends InternalAxiosRequestConfig {
   _retry?: boolean
 }
 
-// Evita disparar várias renovações de token em paralelo quando várias
-// requisições batem em 401 ao mesmo tempo: todas aguardam a mesma promise.
 let refreshPromise: Promise<string> | null = null
 
+const SESSION_LOCK = 'doesangue-session'
+
+/**
+ * Executa uma operação que usa o cookie de renovação com exclusividade entre as abas do navegador: o
+ * cookie é o mesmo em todas, e duas renovações com o mesmo valor são tratadas como roubo pelo backend
+ * (todas as sessões são encerradas). Com a trava, a aba seguinte já usa o cookie que a anterior
+ * recebeu. Sem suporte à trava (contexto sem HTTPS fora de localhost), executa direto.
+ */
+export function withSessionLock<T>(operation: () => Promise<T>): Promise<T> {
+  const locks = globalThis.navigator?.locks
+  return locks ? locks.request(SESSION_LOCK, operation) : operation()
+}
+
 async function renewAccessToken(): Promise<string> {
-  // O refresh token não é acessível ao JavaScript: o navegador o envia sozinho, via cookie.
   const { data } = await axios.post<AuthResponseDto>(`${API_URL}/auth/refresh`, undefined, {
     withCredentials: true,
   })
@@ -48,7 +56,7 @@ async function renewAccessToken(): Promise<string> {
  * feita fora desta aba - por exemplo, o e-mail confirmado pelo link.
  */
 export function renewSession(): Promise<string> {
-  refreshPromise ??= renewAccessToken().finally(() => {
+  refreshPromise ??= withSessionLock(renewAccessToken).finally(() => {
     refreshPromise = null
   })
   return refreshPromise
@@ -58,10 +66,7 @@ http.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const config = error.config as RetriableConfig | undefined
-    // Rotas em que o 401 não é sessão vencida, e sim a resposta da própria tela (senha errada,
-    // token de redefinição ou de confirmação inválido): o erro vai direto para a tela.
     const isPublicEndpoint = PUBLIC_ENDPOINTS.some((path) => config?.url?.startsWith(path))
-    // Sem sessão não há o que renovar: tentar só trocaria a mensagem por "Sessão ausente ou expirada".
     const hasSession = useAuthStore.getState().isAuthenticated
 
     if (error.response?.status !== 401 || !config || config._retry || isPublicEndpoint || !hasSession) {
@@ -113,7 +118,6 @@ export function extractErrorMessage(err: unknown, fallback = 'Algo deu errado. T
   if (status === 429) {
     return 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.'
   }
-  // Erro interno: o texto do servidor não ajuda o usuário (e não deve vazar detalhes).
   if (status >= 500) {
     return fallback
   }

@@ -31,7 +31,6 @@ describe('NotificationQueuePublisher (scheduling)', () => {
       expect.objectContaining({ sealed: expect.stringMatching(/^gcm:/) }),
       { delay: 0, jobId: 'reminder-a1', ...DEFAULT_JOB_OPTIONS },
     );
-    // Nome e e-mail não ficam em claro no Redis.
     const data = queue.add.mock.calls[0][1];
     expect(JSON.stringify(data)).not.toContain('ana@example.com');
     expect(openJson(data)).toEqual(reminder);
@@ -99,7 +98,6 @@ describe('NotificationQueuePublisher (scheduling)', () => {
   it('depois da confirmação, tira o link do lembrete sem removê-lo', async () => {
     queue.getJob.mockResolvedValueOnce(job);
     await publisher.removeReminderLink24h('a1');
-    // O job atualizado continua cifrado e só perde o link.
     const updated = job.updateData.mock.calls[0][0];
     expect(updated).toEqual({ sealed: expect.stringMatching(/^gcm:/) });
     expect(openJson(updated)).toEqual({ donorName: 'Ana', confirmationUrl: null });

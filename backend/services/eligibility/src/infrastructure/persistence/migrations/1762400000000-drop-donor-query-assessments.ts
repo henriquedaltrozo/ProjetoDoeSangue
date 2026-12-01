@@ -14,7 +14,5 @@ export class DropDonorQueryAssessments1762400000000 implements MigrationInterfac
     );
   }
 
-  async down(): Promise<void> {
-    // Dados apagados não são restaurados.
-  }
+  async down(): Promise<void> {}
 }

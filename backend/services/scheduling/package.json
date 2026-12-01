@@ -23,6 +23,7 @@
     "@nestjs/platform-express": "catalog:",
     "@nestjs/swagger": "catalog:",
     "@nestjs/terminus": "catalog:",
+    "@nestjs/throttler": "catalog:",
     "@nestjs/typeorm": "catalog:",
     "axios": "catalog:",
     "bullmq": "catalog:",

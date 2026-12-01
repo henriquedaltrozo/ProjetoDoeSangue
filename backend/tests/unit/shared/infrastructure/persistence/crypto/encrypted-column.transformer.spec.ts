@@ -1,9 +1,10 @@
 import {
   decryptValue,
   encryptDeterministicLegacy,
+  encryptedBooleanColumn,
   encryptedColumn,
+  encryptedJsonColumn,
   encryptValue,
-  legacyValue,
 } from '@src/infrastructure/persistence/crypto/encrypted-column.transformer';
 
 describe('encryptedColumn', () => {
@@ -56,7 +57,6 @@ describe('encryptedColumn', () => {
     const legacy = encryptDeterministicLegacy('O+');
 
     expect(current).not.toBe(legacy);
-    // Os dois continuam legíveis (o IV vai junto no texto cifrado).
     expect(decryptValue(current)).toBe('O+');
     expect(decryptValue(legacy)).toBe('O+');
   });
@@ -99,6 +99,25 @@ describe('encryptedColumn', () => {
 
     const transformer = encryptedColumn<string>();
     expect(transformer.from!(legacy)).toBe('O+');
-    expect(legacyValue(legacy)).toBe(true);
+  });
+
+  it('booleano cifrado: grava texto cifrado e lê o booleano de volta', () => {
+    const transformer = encryptedBooleanColumn();
+    for (const value of [true, false]) {
+      const stored = transformer.to(value) as string;
+      expect(stored).toMatch(/^gcm:/);
+      expect(stored).not.toContain(String(value));
+      expect(transformer.from(stored)).toBe(value);
+    }
+    expect(transformer.to(null)).toBeNull();
+    expect(transformer.from(null)).toBeNull();
+  });
+
+  it('JSON cifrado: grava a lista cifrada por inteiro e lê a mesma lista', () => {
+    const transformer = encryptedJsonColumn<string[]>();
+    const stored = transformer.to(['2026-09-01', '2026-11-01']) as string;
+    expect(stored).toMatch(/^gcm:/);
+    expect(stored).not.toContain('2026');
+    expect(transformer.from(stored)).toEqual(['2026-09-01', '2026-11-01']);
   });
 });

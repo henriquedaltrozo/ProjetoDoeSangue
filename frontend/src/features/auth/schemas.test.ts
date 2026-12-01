@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CONSENT_TERM_VERSION } from '@/shared/lib/consent'
 import {
   forgotPasswordSchema,
   loginSchema,
@@ -47,9 +48,32 @@ describe('registerDonorSchema', () => {
     expect(result.success).toBe(true)
     if (result.success) {
       expect(result.data.healthDataConsent).toBe(true)
+      expect(result.data.consentTermVersion).toBe(CONSENT_TERM_VERSION)
       expect(result.data).not.toHaveProperty('confirmPassword')
       expect(result.data).not.toHaveProperty('bloodType')
     }
+  })
+
+  describe('menor de 18 anos', () => {
+    const minor = { ...base, birthDate: `${new Date().getFullYear() - 17}-01-01` }
+    const guardian = { guardianName: ' Maria Responsável ', guardianConsent: true }
+
+    it('exige o nome do responsável e a confirmação do termo', () => {
+      expect(registerDonorSchema.safeParse(minor).success).toBe(false)
+      expect(registerDonorSchema.safeParse({ ...minor, ...guardian, guardianName: ' ' }).success).toBe(false)
+      expect(registerDonorSchema.safeParse({ ...minor, ...guardian, guardianConsent: false }).success).toBe(false)
+    })
+
+    it('envia o responsável e a declaração ao backend', () => {
+      const result = registerDonorSchema.parse({ ...minor, ...guardian })
+      expect(result).toMatchObject({ guardianName: 'Maria Responsável', guardianConsent: true })
+    })
+
+    it('maior de idade não envia os campos do responsável', () => {
+      const result = registerDonorSchema.parse({ ...base, ...guardian })
+      expect(result).not.toHaveProperty('guardianName')
+      expect(result).not.toHaveProperty('guardianConsent')
+    })
   })
 
   it('recusa o cadastro sem o consentimento para os dados de saúde', () => {
@@ -101,7 +125,6 @@ describe('registerAdminSchema', () => {
       confirmPassword: 'passwordAdmin123',
     })
     expect(result.success).toBe(true)
-    // A confirmação não vai para o servidor.
     expect(result.data).toEqual({ name: 'Admin Um', email: 'admin@example.com', password: 'passwordAdmin123' })
   })
 

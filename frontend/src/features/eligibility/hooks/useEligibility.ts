@@ -16,19 +16,20 @@ export function useMyProfile() {
 export function useUpdateProfile(donorId: string | null | undefined) {
   return useInvalidatingMutation(
     (values: UpdateProfilePayload) => eligibilityApi.updateDonor(donorId as string, values),
-    // Os dados mudaram: a situação para doar também pode ter mudado.
     [QUERY_KEYS.myProfile, QUERY_KEYS.eligibilityCheck],
   )
 }
 
 /**
- * "Posso doar hoje?": a situação do doador agora. A consulta não é gravada no backend, então pode
- * ser feita ao abrir a tela (início e perfil) e refeita quando os dados mudam.
+ * "Posso doar hoje?" (ou no dia `donationDate`, AAAA-MM-DD): a situação do doador. A consulta não é
+ * gravada no backend, então pode ser feita ao abrir a tela e refeita quando os dados mudam. A chave
+ * começa por [eligibilityCheck, donorId], então as invalidações por doador também alcançam as
+ * consultas de um dia específico.
  */
-export function useEligibilityCheck(donorId: string | null | undefined) {
+export function useEligibilityCheck(donorId: string | null | undefined, donationDate?: string) {
   return useQuery({
-    queryKey: [...QUERY_KEYS.eligibilityCheck, donorId],
-    queryFn: () => eligibilityApi.assessNow(donorId as string),
+    queryKey: [...QUERY_KEYS.eligibilityCheck, donorId, donationDate ?? 'hoje'],
+    queryFn: () => eligibilityApi.assessNow(donorId as string, donationDate),
     enabled: Boolean(donorId),
   })
 }
@@ -51,8 +52,6 @@ export function useExportMyData(donorId: string | null | undefined) {
   })
 }
 
-// --- [admin] ---
-
 /** Termo mínimo da busca de doadores: sem ele, a tela não lista ninguém (cada doador listado é auditado). */
 export const MIN_DONOR_SEARCH_LENGTH = 2
 
@@ -61,7 +60,6 @@ export function useDonors(search: string, page: number) {
     queryKey: [...QUERY_KEYS.donors, search, page],
     queryFn: () => eligibilityApi.searchDonors(search, page),
     enabled: search.length >= MIN_DONOR_SEARCH_LENGTH,
-    // Mantém a lista anterior na tela enquanto a nova busca carrega (sem "piscar" a cada termo).
     placeholderData: keepPreviousData,
   })
 }
@@ -112,7 +110,6 @@ export function useRegisterUnfitness(donorId: string) {
     [
       [...QUERY_KEYS.unfitness, donorId],
       [...QUERY_KEYS.audit, donorId],
-      // A situação para doar (no topo do detalhe) muda com a inaptidão.
       [...QUERY_KEYS.eligibilityCheck, donorId],
     ],
   )
@@ -135,7 +132,6 @@ export function useEndUnfitness(donorId: string) {
     [
       [...QUERY_KEYS.unfitness, donorId],
       [...QUERY_KEYS.audit, donorId],
-      // A situação para doar (no topo do detalhe) muda com a inaptidão.
       [...QUERY_KEYS.eligibilityCheck, donorId],
     ],
   )
@@ -155,25 +151,6 @@ export function usePermanentUnfitness(donorId: string) {
     ),
     revoke: useInvalidatingMutation<DonorResponseDto, void>(
       () => eligibilityApi.revokePermanentUnfitness(donorId),
-      invalidate,
-    ),
-  }
-}
-
-/** [admin] Registra ou desfaz a avaliação médica (70 anos ou mais) e recarrega o doador. */
-export function useMedicalClearance(donorId: string) {
-  const invalidate = [
-    [...QUERY_KEYS.donor, donorId],
-    [...QUERY_KEYS.audit, donorId],
-    [...QUERY_KEYS.eligibilityCheck, donorId],
-  ]
-  return {
-    register: useInvalidatingMutation<DonorResponseDto, void>(
-      () => eligibilityApi.registerMedicalClearance(donorId),
-      invalidate,
-    ),
-    revoke: useInvalidatingMutation<DonorResponseDto, void>(
-      () => eligibilityApi.revokeMedicalClearance(donorId),
       invalidate,
     ),
   }

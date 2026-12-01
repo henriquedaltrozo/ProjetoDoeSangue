@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ageFromBirthDate, declarationsForAge } from './age'
 
 describe('ageFromBirthDate', () => {
-  const today = new Date(2026, 9, 30) // 30/10/2026, horário local
+  const today = new Date(2026, 9, 30)
 
   it('conta os anos completos, mudando só no dia do aniversário', () => {
     expect(ageFromBirthDate('2008-10-31', today)).toBe(17)
@@ -17,11 +17,12 @@ describe('ageFromBirthDate', () => {
 
 describe('declarationsForAge', () => {
   it.each([
-    [17, { guardian: true, donatedBefore60: false, regularDonor: false }],
-    [30, { guardian: false, donatedBefore60: false, regularDonor: false }],
-    [60, { guardian: false, donatedBefore60: true, regularDonor: false }],
-    [70, { guardian: false, donatedBefore60: true, regularDonor: true }],
-    [null, { guardian: false, donatedBefore60: false, regularDonor: false }],
+    [17, { guardian: true, hasDonated: false }],
+    [60, { guardian: false, hasDonated: false }],
+    [61, { guardian: false, hasDonated: true }],
+    [69, { guardian: false, hasDonated: true }],
+    [70, { guardian: false, hasDonated: false }],
+    [null, { guardian: false, hasDonated: false }],
   ])('aos %s anos', (age, expected) => {
     expect(declarationsForAge(age)).toEqual(expected)
   })

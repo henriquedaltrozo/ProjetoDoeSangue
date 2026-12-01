@@ -23,7 +23,6 @@ interface AlertProps {
 
 export function Alert({ variant = 'warning', title, children, onClose }: AlertProps) {
   return (
-    // Erro é anunciado na hora pelo leitor de tela (alert); sucesso e atenção, sem interromper (status).
     <div
       className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm ${VARIANT_CLASSES[variant]}`}
       role={variant === 'error' ? 'alert' : 'status'}

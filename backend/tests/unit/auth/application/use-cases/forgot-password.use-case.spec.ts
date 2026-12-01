@@ -79,11 +79,22 @@ describe('ForgotPasswordUseCase', () => {
 
     expect(r.resetToken).toBeUndefined();
     expect(r.message).toBe(MESSAGE);
-    // O token continua sendo gerado e o e-mail enfileirado; quem opera o servidor acha o link no log.
     expect(env.resetTokens.items.size).toBe(1);
     expect(env.notifications.sent).toHaveLength(1);
     expect(env.logger.notices[0]).toContain(user.id);
     expect(env.logger.notices[0]).toContain('/password-reset?token=');
+  });
+
+  it('sem EXPOSE_RESET_TOKEN, não devolve o token mesmo fora de produção: o link vai para o log', async () => {
+    env.settings.exposeResetToken = false;
+    const user = await seedUser(env);
+
+    const r = await useCase.execute({ email: 'donor@example.com' });
+
+    expect(r.resetToken).toBeUndefined();
+    expect(r.message).toBe(MESSAGE);
+    expect(env.resetTokens.items.size).toBe(1);
+    expect(env.logger.notices[0]).toContain(user.id);
   });
 
   it('não impede a geração do token quando o enfileiramento falha (best-effort)', async () => {

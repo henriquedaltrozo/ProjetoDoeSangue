@@ -23,9 +23,9 @@
       "motivo": "AGE_ABOVE_MAX",
       "situacao": "implementado",
       "testes": [
-        "idade máxima (doador de repetição, não regular): 69 anos, 11 meses e 29 dias (véspera dos 70 anos)",
-        "idade máxima (doador de repetição, não regular): exatamente 70 anos hoje",
-        "idade máxima (doador de repetição, não regular): 70 anos e 1 dia",
+        "idade máxima (já doou): 69 anos, 11 meses e 29 dias (véspera dos 70 anos)",
+        "idade máxima (já doou): exatamente 70 anos hoje",
+        "idade máxima (já doou): 70 anos e 1 dia",
         "quem tem 69 anos hoje e agenda para depois dos 70 doaria com 70"
       ]
     },
@@ -36,15 +36,15 @@
       "motivo": "AGE_ABOVE_MAX_FIRST_DONATION",
       "situacao": "implementado",
       "testes": [
-        "de 60 a 69 anos, sem doação antes dos 60: 59 anos, 11 meses e 29 dias (véspera dos 60 anos)",
-        "de 60 a 69 anos, sem doação antes dos 60: exatamente 60 anos hoje",
-        "de 60 a 69 anos, sem doação antes dos 60: 60 anos e 1 dia",
-        "de 60 a 69 anos pode doar quem declarou ter doado antes dos 60",
-        "de 60 a 69 anos pode doar quem tem doação registrada antes dos 60",
-        "uma doação conhecida feita depois dos 60 não prova doação antes dos 60",
-        "declarar que não doou antes dos 60 mantém a inaptidão",
-        "quem tem 59 anos, nunca doou e agenda para depois dos 60 cai na regra dos 60",
-        "com um motivo sem prazo (60 anos sem doação antes), não promete próxima data"
+        "primeira doação (nunca doou): 60 anos, 11 meses e 29 dias (véspera dos 61 anos)",
+        "primeira doação (nunca doou): exatamente 61 anos hoje",
+        "primeira doação (nunca doou): 61 anos e 1 dia",
+        "de 61 a 69 anos pode doar quem declarou já ter doado",
+        "de 61 a 69 anos pode doar quem tem doação registrada antes dos 61",
+        "de 61 a 69 anos pode doar quem tem doação registrada só depois dos 61 (não é a primeira)",
+        "de 61 a 69 anos não pode doar quem declarou nunca ter doado",
+        "quem tem 60 anos, nunca doou e agenda para depois dos 61 cai na regra da primeira doação",
+        "com um motivo sem prazo (61 anos e nunca doou), não promete próxima data"
       ]
     },
     {
@@ -166,26 +166,23 @@
   ],
   "excecoes": [
     {
+      "dispositivo": "art. 38, caput",
+      "descricao": "mais doações do que o limite anual, em circunstâncias especiais aprovadas pelo responsável técnico",
+      "situacao": "nao_implementado"
+    },
+    {
       "dispositivo": "art. 39, § 4º",
-      "descricao": "idade fora da faixa por necessidade tecnicamente justificada",
+      "descricao": "menos de 16 anos, ou primeira doação a partir dos 61, por necessidade tecnicamente justificada, após avaliação médica",
       "situacao": "nao_implementado"
     },
     {
       "dispositivo": "art. 39, § 5º",
-      "descricao": "continuidade da doação acima dos 70 anos por doador de repetição, com avaliação médica registrada pela equipe (válida por 12 meses)",
-      "situacao": "implementado",
-      "motivo": "MEDICAL_CLEARANCE_REQUIRED",
-      "testes": [
-        "70 anos ou mais: doador regular sem avaliação médica",
-        "70 anos ou mais: doador regular com avaliação médica favorável",
-        "70 anos ou mais: avaliação de 12 meses atrás menos um dia: ainda vale hoje (último dia)",
-        "70 anos ou mais: avaliação de exatamente 12 meses atrás: venceu",
-        "a avaliação médica precisa valer no dia da doação"
-      ]
+      "descricao": "continuidade da doação acima dos 70 anos por doador de repetição, após avaliação médica",
+      "situacao": "nao_implementado"
     },
     {
       "dispositivo": "art. 40, § 1º",
-      "descricao": "aceitação de quem pesa menos de 50 kg, com ajuste do volume coletado",
+      "descricao": "aceitação de quem pesa menos de 50 kg, após avaliação médica e com ajuste do volume coletado",
       "situacao": "nao_implementado"
     }
   ]
