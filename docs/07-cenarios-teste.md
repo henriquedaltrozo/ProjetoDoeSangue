@@ -60,9 +60,7 @@ dia em que o script roda.
 | `menor-17-com-termo` | 17 anos, termo confirmado | Pode doar, com o aviso de levar o termo assinado pelo responsável |
 | `60-ja-doou` | 65 anos, já doou | Pode doar |
 | `60-primeira-vez` | 63 anos, nunca doou | Não pode doar (primeira doação a partir dos 61) |
-| `70-nao-regular` | 72 anos, não é doador regular | Não pode doar (a partir dos 70, só doadores regulares) |
-| `70-sem-avaliacao` | 74 anos, doador regular | Avaliação médica pendente; no admin, o botão "Registrar avaliação médica favorável" |
-| `70-com-avaliacao` | 71 anos, avaliação registrada pelo admin | Pode doar; no admin, a avaliação válida por 12 meses |
+| `70-ou-mais` | 72 anos | Não pode doar (idade acima do máximo) |
 | `inaptidao-temporaria` | Tatuagem recente, 30 dias | "Você poderá doar a partir de…" · inaptidão temporária ativa |
 | `inaptidao-permanente` | Inaptidão permanente registrada pelo admin | Inapto permanente, sem data; no admin, o motivo e o botão de desfazer |
 | `agendado` | Agendamento amanhã às 10:00 | Em Agendar doação, o aviso de agendamento em aberto; em Meus agendamentos, "Confirmar presença" e "Cancelar" |

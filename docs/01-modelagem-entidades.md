@@ -136,9 +136,7 @@ completas: ver `03-regras-elegibilidade.md`).
 | `donationDates`                  | text (cifrado 🔒)                 | lista JSON das doações dos últimos 12 meses (limite anual), cifrada por inteiro |
 | `guardianName`                   | text, nullable (cifrado 🔒)       | menores de 18: responsável legal declarado              |
 | `guardianConsentDeclared`        | text (cifrado 🔒, booleano)       | menores de 18: confirmou que levará o termo assinado    |
-| `hasDonated`                | text, nullable (cifrado 🔒, booleano) | 61 anos ou mais: declarou se já doou alguma vez (`null` = não respondeu) |
-| `regularDonorDeclared`           | text (cifrado 🔒, booleano)       | 70 anos ou mais: declarou ser doador voluntário regular |
-| `medicalClearanceAt`, `medicalClearanceBy` | text (cifrado 🔒) / uuid, nullable | 70 anos ou mais: avaliação médica favorável registrada pelo admin; vale 12 meses |
+| `hasDonated`                | text, nullable (cifrado 🔒, booleano) | de 61 a 69 anos: declarou se já doou alguma vez (`null` = não respondeu) |
 | `permanentUnfit`                | text (cifrado 🔒, booleano)       | inaptidão definitiva registrada                      |
 | `permanentUnfitnessReason`        | text, nullable (cifrado 🔒)        |                                                      |
 | `active`                          | boolean, default `true`           |                                                      |
@@ -383,8 +381,8 @@ esses dados, além do que já é padrão no projeto (bcrypt para senhas, hash SH
 `ValueTransformer` do TypeORM (AES-256-GCM, com etiqueta de autenticação: valor adulterado no banco falha na leitura) aplicado às colunas de saúde do `eligibility-service`:
 `donors.completeName`, `donors.cpf`, `donors.birthDate`, `donors.phone`, `donors.email`, `donors.weightKg`,
 `donors.bloodType`, `donors.permanentUnfitnessReason`, `donors.guardianName`, `donors.sex`, `donors.lastDonationAt`,
-`donors.donationDates`, `donors.permanentUnfit`, as declarações (`guardianConsentDeclared`, `hasDonated`,
-`regularDonorDeclared`) e `donors.medicalClearanceAt`; `temporary_unfitness.reason`, `category`, `startDate`,
+`donors.donationDates`, `donors.permanentUnfit`, as declarações (`guardianConsentDeclared` e
+`hasDonated`); `temporary_unfitness.reason`, `category`, `startDate`,
 `expectedEndDate` e `actualEndDate`; `eligibility_assessments.result`, `reasons`, `notices` e `nextEligibilityDate`
 (eligibility, migration `1763300000000-encrypt-health-data`); `users.email`, `users.name` e `users.pendingEmail` (auth); `notification_logs.recipient`,
 `subject`, `message`, `error` e `suppressed_recipients.email` (notification); `appointments.cancellationReason` (scheduling, migration
@@ -424,7 +422,7 @@ consumidor (porta `JOB_PAYLOAD_OPENER`). Registros antigos, sem selo, ainda são
 
 Ficam em claro, no eligibility, só o que o banco precisa filtrar ou que não é dado do doador: os ids, as flags
 operacionais (`active`, `receiveAlerts`, `emailVerified`), o registro do consentimento (data, versão do termo e base
-legal), `medicalClearanceBy` (id do admin) e a origem e a data das avaliações. No scheduling, o status e o horário dos
+legal) e a origem e a data das avaliações. No scheduling, o status e o horário dos
 agendamentos continuam em claro, porque a contagem de vagas sob trava é feita pelo banco, e o motivo de cancelamento
 também. O disco, os backups e o tráfego dependem da infraestrutura, e a chave é lida do ambiente, sem KMS nem rotação.
 

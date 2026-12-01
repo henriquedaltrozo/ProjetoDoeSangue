@@ -40,7 +40,7 @@ Termo de consentimento, versão 18/11/2026. Ao se cadastrar, fica registrado que
 - **Identificação:** nome, CPF, data de nascimento e sexo.
 - **Contato:** e-mail e, se você quiser, telefone.
 - **Saúde:** peso, tipo sanguíneo, datas das doações, inaptidões registradas pelo hemocentro e as declarações que você faz
-  (responsável legal, se já doou alguma vez, doador regular).
+  (responsável legal e se já doou alguma vez).
 - **Agendamentos:** unidade, data, horário e se você compareceu.
 
 **Para que usamos**
