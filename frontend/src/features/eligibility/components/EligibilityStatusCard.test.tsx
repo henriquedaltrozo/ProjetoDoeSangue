@@ -34,7 +34,7 @@ describe('EligibilityStatusCard', () => {
   })
 
   it('inapto no dia escolhido, sem prazo: diz que não poderá doar nessa data e mostra o motivo', () => {
-    mockResult({ result: 'TEMPORARY_UNFIT', reasons: ['MEDICAL_CLEARANCE_REQUIRED'] })
+    mockResult({ result: 'TEMPORARY_UNFIT', reasons: ['AGE_ABOVE_MAX'] })
     render(<EligibilityStatusCard donorId="d1" donationDate="2026-12-15" />)
 
     expect(screen.getByText('Você não poderá doar em 15/12/2026')).toBeInTheDocument()

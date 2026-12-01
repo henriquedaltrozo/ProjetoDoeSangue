@@ -5,8 +5,7 @@ import type { z } from 'zod'
 import { useUpdateProfile } from '@/features/eligibility/hooks/useEligibility'
 import { updateDeclarationsSchema } from '@/features/eligibility/schemas'
 import { ageFromBirthDate, declarationsForAge } from '@/shared/lib/age'
-import { businessDate, formatDate } from '@/shared/lib/format'
-import { type DonorResponseDto, REGULAR_DONOR_HINT } from '@/shared/types'
+import type { DonorResponseDto } from '@/shared/types'
 import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
@@ -19,20 +18,9 @@ type FormOutput = z.output<typeof updateDeclarationsSchema>
 
 const answer = (value: boolean | null) => (value === null ? '' : value ? 'yes' : 'no')
 
-function clearanceText(donor: DonorResponseDto): string {
-  if (!donor.medicalClearanceAt || !donor.medicalClearanceValidUntil) {
-    return 'ainda não registrada (após os 70 anos, só é possível doar depois dela)'
-  }
-  const validUntil = formatDate(donor.medicalClearanceValidUntil)
-  return donor.medicalClearanceValidUntil < businessDate()
-    ? `vencida em ${validUntil}; procure o hemocentro para uma nova avaliação`
-    : `favorável, registrada em ${formatDate(donor.medicalClearanceAt)} e válida até ${validUntil}`
-}
-
 /**
  * Declarações que o doador faz porque o sistema não tem o histórico dele: responsável legal (menores
- * de 18), se já doou alguma vez (61 anos ou mais) e doador regular (70 ou mais). Só aparece quando há
- * algo a declarar para a idade.
+ * de 18) e se já doou alguma vez (de 61 a 69). Só aparece quando há algo a declarar para a idade.
  */
 export function DeclarationsCard({ donor }: { donor: DonorResponseDto }) {
   const required = declarationsForAge(ageFromBirthDate(donor.birthDate))
@@ -51,11 +39,10 @@ export function DeclarationsCard({ donor }: { donor: DonorResponseDto }) {
         guardianConsent: donor.guardianConsentDeclared,
       }),
       ...(required.hasDonated && { hasDonated: answer(donor.hasDonated) }),
-      ...(required.regularDonor && { regularDonor: answer(donor.regularDonorDeclared) }),
     })
-  }, [donor, reset, required.guardian, required.hasDonated, required.regularDonor])
+  }, [donor, reset, required.guardian, required.hasDonated])
 
-  if (!required.guardian && !required.hasDonated && !required.regularDonor) {
+  if (!required.guardian && !required.hasDonated) {
     return null
   }
 
@@ -90,21 +77,6 @@ export function DeclarationsCard({ donor }: { donor: DonorResponseDto }) {
               <option value="yes">Sim</option>
               <option value="no">Não</option>
             </SelectField>
-          )}
-          {required.regularDonor && (
-            <>
-              <SelectField
-                label="Você é doador voluntário regular?"
-                hint={REGULAR_DONOR_HINT}
-                error={errors.regularDonor?.message}
-                {...register('regularDonor')}
-              >
-                <option value="">Não respondido</option>
-                <option value="yes">Sim</option>
-                <option value="no">Não</option>
-              </SelectField>
-              <p className="text-sm text-slate-600">Avaliação médica do hemocentro: {clearanceText(donor)}</p>
-            </>
           )}
 
           <ErrorAlert error={update.error} fallback="Não foi possível salvar suas declarações." />

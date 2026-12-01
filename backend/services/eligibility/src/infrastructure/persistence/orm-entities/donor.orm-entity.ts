@@ -124,16 +124,6 @@ export class DonorOrmEntity {
   @Column({ type: 'text', nullable: true, transformer: encryptedBooleanColumn() })
   hasDonated: boolean | null;
 
-  @Column({ type: 'text', transformer: encryptedBooleanColumn() })
-  regularDonorDeclared: boolean;
-
-  /** Avaliação médica favorável para doar com 70 anos ou mais (AAAA-MM-DD) - cifrada em repouso. */
-  @Column({ type: 'text', nullable: true, transformer: encryptedColumn<string>() })
-  medicalClearanceAt: string | null;
-
-  @Column({ type: 'uuid', nullable: true })
-  medicalClearanceBy: string | null;
-
   /** [LGPD] Quando o doador consentiu com o uso dos dados de saúde (null em cadastros antigos). */
   @Column({ type: 'timestamptz', nullable: true })
   healthDataConsentAt: Date | null;

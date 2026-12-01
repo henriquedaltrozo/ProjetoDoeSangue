@@ -9,7 +9,7 @@ import { loadDonorOrFail } from './shared/load-donor';
 
 /**
  * Atualiza os dados do perfil do doador (CPF, nascimento, sexo, telefone, peso, tipo sanguíneo e
- * última doação) e as declarações (responsável legal, se já doou alguma vez, doador regular). Nome e
+ * última doação) e as declarações (responsável legal, se já doou alguma vez). Nome e
  * e-mail chegam pelo auth-service (UpdateDonorIdentityUseCase). Auditado.
  */
 export class UpdateDonorUseCase {

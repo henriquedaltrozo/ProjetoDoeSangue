@@ -7,10 +7,8 @@ export interface DonorDeclarationsInput {
   guardianName?: string;
   /** Menores de 18 anos: confirma que apresentará o termo de consentimento assinado pelo responsável. */
   guardianConsent?: boolean;
-  /** 61 anos ou mais: já doou sangue alguma vez. */
+  /** De 61 a 69 anos: já doou sangue alguma vez. */
   hasDonated?: boolean;
-  /** 70 anos ou mais: declara ser doador voluntário regular. */
-  regularDonor?: boolean;
   /** Data (AAAA-MM-DD) da última doação de sangue, para quem já doou. */
   lastDonationDate?: string;
 }

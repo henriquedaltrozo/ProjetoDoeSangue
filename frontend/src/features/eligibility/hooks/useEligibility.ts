@@ -155,22 +155,3 @@ export function usePermanentUnfitness(donorId: string) {
     ),
   }
 }
-
-/** [admin] Registra ou desfaz a avaliação médica (70 anos ou mais) e recarrega o doador. */
-export function useMedicalClearance(donorId: string) {
-  const invalidate = [
-    [...QUERY_KEYS.donor, donorId],
-    [...QUERY_KEYS.audit, donorId],
-    [...QUERY_KEYS.eligibilityCheck, donorId],
-  ]
-  return {
-    register: useInvalidatingMutation<DonorResponseDto, void>(
-      () => eligibilityApi.registerMedicalClearance(donorId),
-      invalidate,
-    ),
-    revoke: useInvalidatingMutation<DonorResponseDto, void>(
-      () => eligibilityApi.revokeMedicalClearance(donorId),
-      invalidate,
-    ),
-  }
-}

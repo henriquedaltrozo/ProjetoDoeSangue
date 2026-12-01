@@ -14,6 +14,7 @@ import { ConsentTermAndLegalBasis1763200000000 } from '@src/infrastructure/persi
 import { EncryptDonorIdentity1763100000000 } from '@src/infrastructure/persistence/migrations/1763100000000-encrypt-donor-identity';
 import { EncryptHealthData1763300000000 } from '@src/infrastructure/persistence/migrations/1763300000000-encrypt-health-data';
 import { RenameHasDonated1763600000000 } from '@src/infrastructure/persistence/migrations/1763600000000-rename-has-donated';
+import { DropMedicalClearance1763700000000 } from '@src/infrastructure/persistence/migrations/1763700000000-drop-medical-clearance';
 import {
   createTestDatabase,
   pendingSchemaChanges,
@@ -126,7 +127,6 @@ describe('repositórios de eligibility (Postgres)', () => {
         'donationDates',
         'permanentUnfit',
         'guardianConsentDeclared',
-        'regularDonorDeclared',
       ]) {
         expect(String(raw[column])).toMatch(/^gcm:/);
       }
@@ -289,6 +289,7 @@ describe('repositórios de eligibility (Postgres)', () => {
 
       const runner = db.dataSource.createQueryRunner();
       try {
+        await new DropMedicalClearance1763700000000().down(runner);
         await new RenameHasDonated1763600000000().down(runner);
         await new EncryptHealthData1763300000000().down(runner);
         const [legacyDonor] = await db.dataSource.query(
@@ -322,6 +323,7 @@ describe('repositórios de eligibility (Postgres)', () => {
 
         await new EncryptHealthData1763300000000().up(runner);
         await new RenameHasDonated1763600000000().up(runner);
+        await new DropMedicalClearance1763700000000().up(runner);
       } finally {
         await runner.release();
       }
@@ -416,20 +418,14 @@ describe('repositórios de eligibility (Postgres)', () => {
           new Date(),
         ),
       );
-      created.updateDeclarations({ regularDonor: true });
-      created.registerMedicalClearance(
-        '00000000-0000-4000-8000-0000000000bb',
-        new Date('2080-01-02T15:00:00.000Z'),
-      );
+      created.updateDeclarations({ hasDonated: true });
       await donors.save(created);
 
       const loaded = await donors.findById(created.id);
       expect(loaded).toMatchObject({
         guardianName: 'Maria Responsável',
         guardianConsentDeclared: true,
-        regularDonorDeclared: true,
-        medicalClearanceAt: '2080-01-02',
-        medicalClearanceBy: '00000000-0000-4000-8000-0000000000bb',
+        hasDonated: true,
       });
       const [raw] = await db.dataSource.query(
         'SELECT "guardianName" FROM eligibility.donors WHERE id = $1',

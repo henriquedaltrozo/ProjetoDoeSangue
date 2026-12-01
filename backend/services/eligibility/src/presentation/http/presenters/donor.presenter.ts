@@ -24,9 +24,6 @@ export interface DonorResponse {
   guardianName: string | null;
   guardianConsentDeclared: boolean;
   hasDonated: boolean | null;
-  regularDonorDeclared: boolean;
-  medicalClearanceAt: string | null;
-  medicalClearanceValidUntil: string | null;
   healthDataConsentAt: string | null;
   consentTermVersion: string | null;
   healthDataLegalBasis: string | null;
@@ -88,9 +85,6 @@ export function toDonorResponse(donor: DonorOutput): DonorResponse {
     guardianName: donor.guardianName,
     guardianConsentDeclared: donor.guardianConsentDeclared,
     hasDonated: donor.hasDonated,
-    regularDonorDeclared: donor.regularDonorDeclared,
-    medicalClearanceAt: donor.medicalClearanceAt,
-    medicalClearanceValidUntil: donor.medicalClearanceValidUntil,
     healthDataConsentAt: donor.healthDataConsentAt?.toISOString() ?? null,
     consentTermVersion: donor.consentTermVersion,
     healthDataLegalBasis: donor.healthDataLegalBasis,

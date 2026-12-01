@@ -72,33 +72,8 @@ describe('Norma - idade', () => {
     ['69 anos, 11 meses e 29 dias (véspera dos 70 anos)', '1956-10-03', []],
     ['exatamente 70 anos hoje', '1956-10-02', [R.AGE_ABOVE_MAX]],
     ['70 anos e 1 dia', '1956-10-01', [R.AGE_ABOVE_MAX]],
-  ])('idade máxima (já doou, não regular): %s', (_d, birthDate, reasons) => {
+  ])('idade máxima (já doou): %s', (_d, birthDate, reasons) => {
     expect(run({ birthDate, ...repeat }).reasons).toEqual(reasons);
-  });
-
-  it.each([
-    [
-      'doador regular sem avaliação médica',
-      { regularDonorDeclared: true },
-      [R.MEDICAL_CLEARANCE_REQUIRED],
-    ],
-    [
-      'doador regular com avaliação médica favorável',
-      { regularDonorDeclared: true, medicalClearanceAt: '2026-09-15' },
-      [],
-    ],
-    [
-      'avaliação de 12 meses atrás menos um dia: ainda vale hoje (último dia)',
-      { regularDonorDeclared: true, medicalClearanceAt: '2025-10-03' },
-      [],
-    ],
-    [
-      'avaliação de exatamente 12 meses atrás: venceu',
-      { regularDonorDeclared: true, medicalClearanceAt: '2025-10-02' },
-      [R.MEDICAL_CLEARANCE_REQUIRED],
-    ],
-  ])('70 anos ou mais: %s', (_d, overrides, reasons) => {
-    expect(run({ birthDate: '1955-03-01', ...repeat, ...overrides }).reasons).toEqual(reasons);
   });
 
   it.each([
@@ -152,17 +127,6 @@ describe('Norma - idade no dia da doação agendada', () => {
   it('quem tem 15 anos e agenda para depois dos 16 pode doar', () => {
     const guardian = { guardianName: 'Maria Responsável', guardianConsentDeclared: true };
     expect(runOn('2026-10-15', { birthDate: '2010-10-10', ...guardian }).reasons).toEqual([]);
-  });
-
-  it('a avaliação médica precisa valer no dia da doação', () => {
-    const regular = {
-      birthDate: '1950-01-01',
-      ...repeat,
-      regularDonorDeclared: true,
-      medicalClearanceAt: '2026-09-15',
-    };
-    expect(runOn('2027-09-14', regular).reasons).toEqual([]);
-    expect(runOn('2027-09-15', regular).reasons).toEqual([R.MEDICAL_CLEARANCE_REQUIRED]);
   });
 
   it('um dia de doação no passado é ignorado (vale hoje)', () => {

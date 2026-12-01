@@ -81,12 +81,10 @@ describe('AnonymizeDataUseCase', () => {
 
     for (const change of [
       () => donor.updateProfile({ phone: '55999990000' }, now),
-      () => donor.updateDeclarations({ regularDonor: true }),
+      () => donor.updateDeclarations({ hasDonated: true }),
       () => donor.updateIdentity({ completeName: 'Outro Nome' }),
       () => donor.registerPermanentUnfitness('motivo'),
       () => donor.revokePermanentUnfitness(),
-      () => donor.registerMedicalClearance('admin-1', now),
-      () => donor.revokeMedicalClearance(),
     ]) {
       expect(change).toThrow(/excluiu a conta/);
     }

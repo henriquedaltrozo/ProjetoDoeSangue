@@ -17,11 +17,12 @@ describe('ageFromBirthDate', () => {
 
 describe('declarationsForAge', () => {
   it.each([
-    [17, { guardian: true, hasDonated: false, regularDonor: false }],
-    [60, { guardian: false, hasDonated: false, regularDonor: false }],
-    [61, { guardian: false, hasDonated: true, regularDonor: false }],
-    [70, { guardian: false, hasDonated: true, regularDonor: true }],
-    [null, { guardian: false, hasDonated: false, regularDonor: false }],
+    [17, { guardian: true, hasDonated: false }],
+    [60, { guardian: false, hasDonated: false }],
+    [61, { guardian: false, hasDonated: true }],
+    [69, { guardian: false, hasDonated: true }],
+    [70, { guardian: false, hasDonated: false }],
+    [null, { guardian: false, hasDonated: false }],
   ])('aos %s anos', (age, expected) => {
     expect(declarationsForAge(age)).toEqual(expected)
   })

@@ -19,7 +19,7 @@ import {
   ANNUAL_WINDOW_MONTHS,
 } from '../rules/eligibility-rules.constants';
 import { addDays, addMonths, ageOnDate, birthdayAt, toDateISO } from './dates';
-import { hasDonatedEver, isMedicalClearanceValid } from './age-rules';
+import { hasDonatedEver } from './age-rules';
 import { isWithinAnnualWindow } from './record-donation';
 
 export interface AssessmentEntry {
@@ -28,9 +28,9 @@ export interface AssessmentEntry {
   activeUnfitness: TemporaryUnfitness | null;
   now: Date;
   /**
-   * Dia (AAAA-MM-DD) da doação pretendida, quando a avaliação é de um agendamento. As regras de idade
-   * e a validade da avaliação médica são conferidas nesse dia: quem agenda com 69 anos para depois
-   * do aniversário de 70 doaria com 70. Sem ele (ou se for antes de hoje), vale hoje.
+   * Dia (AAAA-MM-DD) da doação pretendida, quando a avaliação é de um agendamento. As regras são
+   * conferidas nesse dia: quem agenda com 69 anos para depois do aniversário de 70 doaria com 70. Sem
+   * ele (ou se for antes de hoje), vale hoje.
    */
   donationDate?: string;
 }
@@ -65,7 +65,7 @@ export function effectiveDonationDay(now: Date, donationDate?: string): string {
 
 /**
  * Motor de regras de elegibilidade: função pura, sem acesso a dados nem ao relógio. Todas as regras
- * (idade, avaliação médica, intervalo mínimo, limite anual e inaptidão temporária) são conferidas no
+ * (idade, intervalo mínimo, limite anual e inaptidão temporária) são conferidas no
  * dia da doação: agendar para depois do fim de um intervalo ou de uma inaptidão é permitido.
  */
 export function assessEligibility({
@@ -97,13 +97,8 @@ export function assessEligibility({
       }
     }
     if (age > MAX_AGE_YEARS) {
-      if (!donor.regularDonorDeclared) {
-        reasons.push(IneligibilityReason.AGE_ABOVE_MAX);
-        undatedReason = true;
-      } else if (!isMedicalClearanceValid(donor.medicalClearanceAt, donationDay)) {
-        reasons.push(IneligibilityReason.MEDICAL_CLEARANCE_REQUIRED);
-        undatedReason = true;
-      }
+      reasons.push(IneligibilityReason.AGE_ABOVE_MAX);
+      undatedReason = true;
     } else if (age >= MAX_AGE_FIRST_DONATION_YEARS && !hasDonatedEver(donor)) {
       reasons.push(IneligibilityReason.AGE_ABOVE_MAX_FIRST_DONATION);
       undatedReason = true;

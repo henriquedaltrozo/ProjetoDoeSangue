@@ -60,7 +60,6 @@ export const registerDonorSchema = z
     guardianName: z.string().max(150).optional(),
     guardianConsent: z.boolean().optional(),
     hasDonated: yesNo,
-    regularDonor: yesNo,
     lastDonationDate: z.string().optional(),
     bloodType: z.enum(['', ...BLOOD_TYPES]).optional(),
     healthDataConsent: z
@@ -92,9 +91,6 @@ export const registerDonorSchema = z
         message: 'Responda se você já doou sangue alguma vez.',
       })
     }
-    if (required.regularDonor && !values.regularDonor) {
-      ctx.addIssue({ code: 'custom', path: ['regularDonor'], message: 'Responda se você é doador voluntário regular.' })
-    }
     if (values.lastDonationDate && values.lastDonationDate > businessDate()) {
       ctx.addIssue({ code: 'custom', path: ['lastDonationDate'], message: 'A data não pode estar no futuro.' })
     }
@@ -104,7 +100,6 @@ export const registerDonorSchema = z
       guardianName,
       guardianConsent,
       hasDonated,
-      regularDonor,
       lastDonationDate,
       confirmPassword: _confirmPassword,
       bloodType,
@@ -121,7 +116,6 @@ export const registerDonorSchema = z
         ...(phone && { phone }),
         ...(required.guardian && { guardianName: guardianName?.trim(), guardianConsent: guardianConsent === true }),
         ...(required.hasDonated && { hasDonated: hasDonated === 'yes' }),
-        ...(required.regularDonor && { regularDonor: regularDonor === 'yes' }),
         ...(lastDonationDate && { lastDonationDate }),
       }
     },

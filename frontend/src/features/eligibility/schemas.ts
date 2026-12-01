@@ -67,7 +67,6 @@ export const updateDeclarationsSchema = z
     guardianName: z.string().max(150).optional(),
     guardianConsent: z.boolean().optional(),
     hasDonated: yesNo,
-    regularDonor: yesNo,
   })
   .superRefine((values, ctx) => {
     if (values.guardianConsent && (!values.guardianName || values.guardianName.trim().length < 3)) {
@@ -78,7 +77,6 @@ export const updateDeclarationsSchema = z
     ...(values.guardianName?.trim() && { guardianName: values.guardianName.trim() }),
     ...(values.guardianConsent !== undefined && { guardianConsent: values.guardianConsent }),
     ...(toBoolean(values.hasDonated) !== undefined && { hasDonated: toBoolean(values.hasDonated) }),
-    ...(toBoolean(values.regularDonor) !== undefined && { regularDonor: toBoolean(values.regularDonor) }),
   }))
 
 export const registerUnfitnessSchema = z

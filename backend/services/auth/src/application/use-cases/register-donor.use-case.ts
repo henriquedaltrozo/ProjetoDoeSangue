@@ -131,7 +131,6 @@ export class RegisterDonorUseCase {
       guardianName: input.guardianName,
       guardianConsent: input.guardianConsent,
       hasDonated: input.hasDonated,
-      regularDonor: input.regularDonor,
       lastDonationDate: input.lastDonationDate,
       emailVerified: user.emailVerified,
     });

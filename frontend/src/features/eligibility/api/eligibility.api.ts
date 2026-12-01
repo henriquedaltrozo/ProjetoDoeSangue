@@ -56,7 +56,6 @@ export interface UpdateProfilePayload {
   guardianName?: string
   guardianConsent?: boolean
   hasDonated?: boolean
-  regularDonor?: boolean
   /** Aceita receber avisos de campanhas e de quando pode doar de novo. */
   receiveAlerts?: boolean
 }
@@ -116,12 +115,6 @@ export async function endUnfitness(donorId: string, unfitnessId: string): Promis
   return data
 }
 
-/** [admin] Registra a avaliação médica favorável de um doador regular com 70 anos ou mais. */
-export async function registerMedicalClearance(donorId: string): Promise<DonorResponseDto> {
-  const { data } = await http.post<DonorResponseDto>(`/donors/${donorId}/medical-clearance`)
-  return data
-}
-
 /** [admin] Registra a inaptidão permanente do doador, com o motivo. */
 export async function registerPermanentUnfitness(donorId: string, reason: string): Promise<DonorResponseDto> {
   const { data } = await http.post<DonorResponseDto>(`/donors/${donorId}/permanent-unfitness`, { reason })
@@ -131,12 +124,6 @@ export async function registerPermanentUnfitness(donorId: string, reason: string
 /** [admin] Desfaz a inaptidão permanente (registro feito por engano). */
 export async function revokePermanentUnfitness(donorId: string): Promise<DonorResponseDto> {
   const { data } = await http.delete<DonorResponseDto>(`/donors/${donorId}/permanent-unfitness`)
-  return data
-}
-
-/** [admin] Desfaz a avaliação médica. */
-export async function revokeMedicalClearance(donorId: string): Promise<DonorResponseDto> {
-  const { data } = await http.delete<DonorResponseDto>(`/donors/${donorId}/medical-clearance`)
   return data
 }
 

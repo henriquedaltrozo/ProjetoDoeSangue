@@ -170,18 +170,6 @@ describe('Donor', () => {
       );
       expect(donor.lastDonationAt).toBe('2026-05-01');
     });
-
-    it('outra data de nascimento desfaz a avaliação médica', () => {
-      const donor = createTestDonor({
-        birthDate: '1950-01-01',
-        regularDonorDeclared: true,
-        medicalClearanceAt: '2026-09-01',
-        medicalClearanceBy: 'admin-1',
-      });
-      donor.updateProfile({ birthDate: '1951-01-01' }, FIXED_NOW);
-      expect(donor.medicalClearanceAt).toBeNull();
-      expect(donor.medicalClearanceBy).toBeNull();
-    });
   });
 
   describe('updateIdentity', () => {

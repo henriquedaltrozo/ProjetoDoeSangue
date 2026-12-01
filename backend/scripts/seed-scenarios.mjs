@@ -169,36 +169,11 @@ const SCENARIOS = [
     hasDonated: false,
   },
   {
-    id: '70-nao-regular',
+    id: '70-ou-mais',
     name: 'Luiz Setenta Teste',
     sex: 'M',
     age: 72,
     weightKg: 74,
-    hasDonated: true,
-    regularDonor: false,
-  },
-  {
-    id: '70-sem-avaliacao',
-    name: 'Marta Setenta Teste',
-    sex: 'F',
-    age: 74,
-    weightKg: 66,
-    bloodType: 'A+',
-    hasDonated: true,
-    regularDonor: true,
-  },
-  {
-    id: '70-com-avaliacao',
-    name: 'Nelson Setenta Teste',
-    sex: 'M',
-    age: 71,
-    weightKg: 79,
-    bloodType: 'O+',
-    hasDonated: true,
-    regularDonor: true,
-    setup: async ({ donorId, admin }) => {
-      await api('POST', `${GATEWAY}/donors/${donorId}/medical-clearance`, { token: await admin() });
-    },
   },
   {
     id: 'inaptidao-temporaria',
@@ -475,7 +450,6 @@ async function ensureDonor(scenario, index, email) {
     ...(scenario.guardianName && { guardianName: scenario.guardianName }),
     ...(scenario.guardianConsent !== undefined && { guardianConsent: scenario.guardianConsent }),
     ...(scenario.hasDonated !== undefined && { hasDonated: scenario.hasDonated }),
-    ...(scenario.regularDonor !== undefined && { regularDonor: scenario.regularDonor }),
   };
   try {
     const auth = await api('POST', `${GATEWAY}/auth/register`, { body });

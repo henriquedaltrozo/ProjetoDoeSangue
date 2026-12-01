@@ -8,7 +8,7 @@ import { ageFromBirthDate, declarationsForAge } from '@/shared/lib/age'
 import { businessDate } from '@/shared/lib/format'
 import { maskCpf, maskPhone } from '@/shared/lib/masks'
 import { usePageTitle } from '@/shared/lib/usePageTitle'
-import { BLOOD_TYPES, REGULAR_DONOR_HINT, SEX_LABEL, SEXES } from '@/shared/types'
+import { BLOOD_TYPES, SEX_LABEL, SEXES } from '@/shared/types'
 import { AuthPageLayout } from '@/shared/ui/AuthPageLayout'
 import { Button } from '@/shared/ui/Button'
 import { ErrorAlert } from '@/shared/ui/ErrorAlert'
@@ -145,20 +145,6 @@ export function RegisterDonorPage() {
             wrapperClassName="sm:col-span-2"
             error={errors.hasDonated?.message}
             {...register('hasDonated')}
-          >
-            <option value="">Selecione</option>
-            <option value="yes">Sim</option>
-            <option value="no">Não</option>
-          </SelectField>
-        )}
-
-        {required.regularDonor && (
-          <SelectField
-            label="Você é doador voluntário regular?"
-            hint={REGULAR_DONOR_HINT}
-            wrapperClassName="sm:col-span-2"
-            error={errors.regularDonor?.message}
-            {...register('regularDonor')}
           >
             <option value="">Selecione</option>
             <option value="yes">Sim</option>

@@ -11,7 +11,6 @@ import {
   useDonorAudit,
   useDonorUnfitness,
   useEndUnfitness,
-  useMedicalClearance,
 } from '@/features/eligibility/hooks/useEligibility'
 import { isUnfitnessActive } from '@/features/eligibility/lib/unfitness'
 import { ageFromBirthDate, declarationsForAge, formatBirthDateWithAge } from '@/shared/lib/age'
@@ -58,7 +57,6 @@ export function AdminDonorDetailPage() {
   const audit = useDonorAudit(donorId, showAudit)
   const endUnfitness = useEndUnfitness(donorId)
   const deleteUnfitness = useDeleteUnfitness(donorId)
-  const medicalClearance = useMedicalClearance(donorId)
 
   if (donor.isLoading) {
     return <Spinner label="Carregando doador..." />
@@ -76,7 +74,6 @@ export function AdminDonorDetailPage() {
   const deleted = d.active === false
   const required = declarationsForAge(ageFromBirthDate(d.birthDate))
   const today = businessDate()
-  const clearanceExpired = d.medicalClearanceValidUntil !== null && d.medicalClearanceValidUntil < today
   const yesNo = (value: boolean | null) => (value === null ? 'Não respondido' : value ? 'Sim' : 'Não')
 
   return (
@@ -100,7 +97,7 @@ export function AdminDonorDetailPage() {
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Esquerda: quem é o doador (e a avaliação médica, quando a idade pede). */}
+        {/* Esquerda: quem é o doador. */}
         <div className="flex flex-col gap-6">
           <Card>
             <h2 className="mb-3 text-lg font-semibold text-slate-900">Dados do doador</h2>
@@ -126,50 +123,7 @@ export function AdminDonorDetailPage() {
               />
             )}
             {required.hasDonated && <DataRow label="Já doou alguma vez" value={yesNo(d.hasDonated)} />}
-            {required.regularDonor && <DataRow label="Doador regular" value={yesNo(d.regularDonorDeclared)} />}
           </Card>
-
-          {required.regularDonor && (
-            <Card>
-              <h2 className="mb-3 text-lg font-semibold text-slate-900">Avaliação médica (70 anos ou mais)</h2>
-              <p className="mb-3 text-sm text-slate-600">
-                {d.medicalClearanceAt && d.medicalClearanceValidUntil
-                  ? clearanceExpired
-                    ? `A avaliação de ${formatDate(d.medicalClearanceAt)} venceu em ${formatDate(d.medicalClearanceValidUntil)}: registre uma nova depois de reavaliar o doador.`
-                    : `Avaliação favorável registrada em ${formatDate(d.medicalClearanceAt)}, válida até ${formatDate(d.medicalClearanceValidUntil)}.`
-                  : d.regularDonorDeclared
-                    ? 'Doador regular aguardando a avaliação médica do serviço de hemoterapia.'
-                    : 'O doador não declarou ser doador regular: a avaliação não pode ser registrada.'}
-              </p>
-              <ErrorAlert
-                error={medicalClearance.register.error ?? medicalClearance.revoke.error}
-                fallback="Não foi possível atualizar a avaliação médica."
-                className="mb-3"
-              />
-              <div className="flex flex-wrap gap-2">
-                {(!d.medicalClearanceAt || clearanceExpired) && (
-                  <Button
-                    disabled={!d.regularDonorDeclared}
-                    loading={medicalClearance.register.isPending}
-                    onClick={() => medicalClearance.register.mutate()}
-                  >
-                    {d.medicalClearanceAt
-                      ? 'Registrar nova avaliação favorável'
-                      : 'Registrar avaliação médica favorável'}
-                  </Button>
-                )}
-                {d.medicalClearanceAt && (
-                  <Button
-                    variant="secondary"
-                    loading={medicalClearance.revoke.isPending}
-                    onClick={() => medicalClearance.revoke.mutate()}
-                  >
-                    Desfazer avaliação
-                  </Button>
-                )}
-              </div>
-            </Card>
-          )}
         </div>
 
         {/* Direita: o que impede (ou impediu) o doador de doar, e as ações sobre isso. */}

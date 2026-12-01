@@ -24,9 +24,7 @@ import { FindDonorByUserUseCase } from '../../../application/use-cases/find-dono
 import { FindDonorsUseCase } from '../../../application/use-cases/find-donors.use-case';
 import { ListAuditUseCase } from '../../../application/use-cases/list-audit.use-case';
 import { ListUnfitnessUseCase } from '../../../application/use-cases/list-unfitness.use-case';
-import { RegisterMedicalClearanceUseCase } from '../../../application/use-cases/register-medical-clearance.use-case';
 import { RegisterTemporaryUnfitnessUseCase } from '../../../application/use-cases/register-temporary-unfitness.use-case';
-import { RevokeMedicalClearanceUseCase } from '../../../application/use-cases/revoke-medical-clearance.use-case';
 import { RegisterPermanentUnfitnessUseCase } from '../../../application/use-cases/register-permanent-unfitness.use-case';
 import { RevokePermanentUnfitnessUseCase } from '../../../application/use-cases/revoke-permanent-unfitness.use-case';
 import { UpdateDonorUseCase } from '../../../application/use-cases/update-donor.use-case';
@@ -69,8 +67,6 @@ export class DonorsController {
     private readonly deleteUnfitnessUseCase: DeleteUnfitnessUseCase,
     private readonly exportData: ExportDataUseCase,
     private readonly listAudit: ListAuditUseCase,
-    private readonly registerMedicalClearance: RegisterMedicalClearanceUseCase,
-    private readonly revokeMedicalClearance: RevokeMedicalClearanceUseCase,
     private readonly registerPermanentUnfitness: RegisterPermanentUnfitnessUseCase,
     private readonly revokePermanentUnfitness: RevokePermanentUnfitnessUseCase,
   ) {}
@@ -210,33 +206,6 @@ export class DonorsController {
     @CurrentUser() user: Actor,
   ): Promise<DataExportResponse> {
     return toDataExportResponse(await this.exportData.execute(id, user));
-  }
-
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN)
-  @ApiBearerAuth()
-  @Post(':id/medical-clearance')
-  @ApiOperation({
-    summary:
-      '[admin] Registra a avaliação médica favorável que libera um doador regular com 70 anos ou mais',
-  })
-  async clearMedically(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: Actor,
-  ): Promise<DonorResponse> {
-    return toDonorResponse(await this.registerMedicalClearance.execute(id, user));
-  }
-
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN)
-  @ApiBearerAuth()
-  @Delete(':id/medical-clearance')
-  @ApiOperation({ summary: '[admin] Desfaz a avaliação médica (ex.: nova avaliação desfavorável)' })
-  async revokeClearance(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: Actor,
-  ): Promise<DonorResponse> {
-    return toDonorResponse(await this.revokeMedicalClearance.execute(id, user));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

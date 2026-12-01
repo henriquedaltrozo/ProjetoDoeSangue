@@ -23,15 +23,10 @@ export class DonorDeclarationsDto {
   @IsBoolean()
   guardianConsent?: boolean;
 
-  @ApiPropertyOptional({ description: '61 anos ou mais: já doou sangue alguma vez' })
+  @ApiPropertyOptional({ description: 'De 61 a 69 anos: já doou sangue alguma vez' })
   @IsOmittable()
   @IsBoolean()
   hasDonated?: boolean;
-
-  @ApiPropertyOptional({ description: '70 anos ou mais: é doador voluntário regular' })
-  @IsOmittable()
-  @IsBoolean()
-  regularDonor?: boolean;
 }
 
 /**

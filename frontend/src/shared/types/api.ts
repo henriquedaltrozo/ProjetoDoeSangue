@@ -26,7 +26,6 @@ export type IneligibilityReason =
   | 'AGE_ABOVE_MAX'
   | 'AGE_ABOVE_MAX_FIRST_DONATION'
   | 'GUARDIAN_CONSENT_REQUIRED'
-  | 'MEDICAL_CLEARANCE_REQUIRED'
   | 'MAX_ANNUAL_DONATIONS_REACHED'
   | 'INSUFFICIENT_WEIGHT'
   | 'ACTIVE_TEMPORARY_UNFITNESS'
@@ -83,11 +82,6 @@ export interface DonorResponseDto {
   guardianName: string | null
   guardianConsentDeclared: boolean
   hasDonated: boolean | null
-  regularDonorDeclared: boolean
-  /** Avaliação médica favorável registrada por um admin (70 anos ou mais). */
-  medicalClearanceAt: string | null
-  /** Último dia em que a avaliação médica vale (12 meses); null sem avaliação. */
-  medicalClearanceValidUntil: string | null
   /** [LGPD] Quando o doador consentiu com o uso dos dados de saúde; null em cadastros antigos. */
   healthDataConsentAt: string | null
   /** Aceita receber por e-mail avisos de campanhas e de quando pode doar de novo. */
