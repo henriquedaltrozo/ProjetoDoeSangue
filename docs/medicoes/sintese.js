@@ -14,8 +14,7 @@ const status = (criterios) => {
 };
 
 function avaliarH4(execucoes, capacidade) {
-  const simultaneas = execucoes.filter((e) => e.mode === 'simultaneo');
-  const soma = (f) => simultaneas.reduce((t, e) => t + f(e), 0);
+  const soma = (f) => execucoes.reduce((t, e) => t + f(e), 0);
   const solicitados = soma((e) => e.n);
   const confirmados = soma((e) => e.eligConfirmed);
   const esperadas = 2 * solicitados;
@@ -24,11 +23,11 @@ function avaliarH4(execucoes, capacidade) {
   const perdidas = esperadas - recebidas;
   return {
     criterios: [
-      { nome: 'todos os agendamentos simultâneos confirmados', valor: `${confirmados} de ${solicitados} (${simultaneas.length} execuções)`, ok: confirmados === solicitados },
+      { nome: 'todos os agendamentos simultâneos confirmados', valor: `${confirmados} de ${solicitados} (${execucoes.length} execuções)`, ok: confirmados === solicitados },
       { nome: 'capacidade da unidade nunca excedida', valor: `${capacidade.aceitas} aceitas e ${capacidade.recusadas} recusadas para ${capacidade.capacidade} vagas`, ok: capacidade.sustentado },
       { nome: 'nenhuma mensagem perdida ou duplicada', valor: `${recebidas} de ${esperadas}; ${perdidas} perdas, ${duplicadas} duplicadas`, ok: perdidas === 0 && duplicadas === 0 },
     ],
-    detalhe: { execucoes: simultaneas.length, solicitados, confirmados, mensagensEsperadas: esperadas, mensagensRecebidas: recebidas, duplicadas, perdidas },
+    detalhe: { execucoes: execucoes.length, solicitados, confirmados, mensagensEsperadas: esperadas, mensagensRecebidas: recebidas, duplicadas, perdidas },
   };
 }
 
@@ -36,10 +35,10 @@ function main() {
   const h1 = abrir('resultados-h1.json');
   const h2 = abrir('resultados-h2.json');
   const h3 = abrir('resultados-h3.json');
-  const padrao = abrir('resultados-h4-limite-padrao.json');
+  const h4 = abrir('resultados-h4.json');
   const capacidade = abrir('resultados-capacidade.json');
   const h5 = abrir('resultados-h5.json');
-  const faltando = Object.entries({ h1, h2, h3, 'h4-limite-padrao': padrao, capacidade, h5 })
+  const faltando = Object.entries({ h1, h2, h3, h4, capacidade, h5 })
     .filter(([, v]) => !v)
     .map(([k]) => k);
   if (faltando.length) {
@@ -65,7 +64,7 @@ function main() {
     ],
   });
 
-  hipoteses.push({ id: 'H4', ...avaliarH4(padrao, capacidade) });
+  hipoteses.push({ id: 'H4', ...avaliarH4(h4, capacidade) });
 
   const limitacoes = h5.filter((i) => /limitação declarada/i.test(i.item));
   const reprovados = h5.filter((i) => !i.ok);

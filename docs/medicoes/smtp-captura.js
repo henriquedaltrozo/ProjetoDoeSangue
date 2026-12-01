@@ -6,7 +6,7 @@ const srv = new SMTPServer({
   authOptional: true, disabledCommands: ['STARTTLS'],
   onData(stream, session, cb) {
     simpleParser(stream).then((m) => {
-      fs.appendFileSync(out, JSON.stringify({ t: Date.now(), to: m.to && m.to.text, subject: m.subject }) + '\n');
+      fs.appendFileSync(out, JSON.stringify({ to: m.to && m.to.text, subject: m.subject }) + '\n');
       cb();
     }).catch(cb);
   },

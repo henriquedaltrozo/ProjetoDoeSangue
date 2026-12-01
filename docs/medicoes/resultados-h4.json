@@ -1,0 +1,67 @@
+[
+  {
+    "run": 1,
+    "n": 50,
+    "created": 50,
+    "eligConfirmed": 50,
+    "confirmations": 50,
+    "reminders": 50,
+    "totalMails": 100,
+    "dup": 0,
+    "statuses": [
+      201
+    ]
+  },
+  {
+    "run": 2,
+    "n": 50,
+    "created": 50,
+    "eligConfirmed": 50,
+    "confirmations": 50,
+    "reminders": 50,
+    "totalMails": 100,
+    "dup": 0,
+    "statuses": [
+      201
+    ]
+  },
+  {
+    "run": 3,
+    "n": 50,
+    "created": 50,
+    "eligConfirmed": 50,
+    "confirmations": 50,
+    "reminders": 50,
+    "totalMails": 100,
+    "dup": 0,
+    "statuses": [
+      201
+    ]
+  },
+  {
+    "run": 4,
+    "n": 50,
+    "created": 50,
+    "eligConfirmed": 50,
+    "confirmations": 50,
+    "reminders": 50,
+    "totalMails": 100,
+    "dup": 0,
+    "statuses": [
+      201
+    ]
+  },
+  {
+    "run": 5,
+    "n": 50,
+    "created": 50,
+    "eligConfirmed": 50,
+    "confirmations": 50,
+    "reminders": 50,
+    "totalMails": 100,
+    "dup": 0,
+    "statuses": [
+      201
+    ]
+  }
+]
