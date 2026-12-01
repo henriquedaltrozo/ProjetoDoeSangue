@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { moveOpenAppointmentsToNow } from './support/database'
 import { ensureMailpit, linkIn, pathOf, waitForEmail } from './support/mailpit'
 
 /**
@@ -74,8 +75,8 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
     await page.goto('/admin/campaigns')
     await page.getByLabel('Título', { exact: true }).fill(campaignName)
     await page.getByLabel('Descrição', { exact: true }).fill('Campanha criada pelo teste e2e.')
-    const today = new Date().toISOString().slice(0, 10)
-    const in30Days = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+    const today = businessDateIn(0)
+    const in30Days = businessDateIn(30)
     await page.getByLabel('Data de início', { exact: true }).fill(today)
     await page.getByLabel('Data de fim', { exact: true }).fill(in30Days)
     await page.click('button:has-text("Cadastrar campanha")')
@@ -147,9 +148,9 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
     await waitForEmail(donorEmail, 'Agendamento cancelado')
   })
 
-  await test.step('doador agenda de novo, para hoje (o admin fará o check-in)', async () => {
+  await test.step('doador agenda de novo (o admin fará o check-in)', async () => {
     await page.goto('/schedule')
-    await scheduleDonation(page, unitName, 0)
+    await scheduleDonation(page, unitName, 1, '09:00')
     await expect(page).toHaveURL(/\/appointments$/)
   })
 
@@ -197,8 +198,8 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
     await page.getByLabel('Descrição', { exact: true }).fill('Estoque baixo de O-.')
     await page.getByLabel('Tipo', { exact: true }).selectOption('URGENT')
     await page.getByLabel('Tipo sanguíneo (opcional)', { exact: true }).selectOption('O-')
-    const today = new Date().toISOString().slice(0, 10)
-    const in7Days = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+    const today = businessDateIn(0)
+    const in7Days = businessDateIn(7)
     await page.getByLabel('Data de início', { exact: true }).fill(today)
     await page.getByLabel('Data de fim', { exact: true }).fill(in7Days)
     await page.click('button:has-text("Cadastrar campanha")')
@@ -217,6 +218,7 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
   })
 
   await test.step('admin faz check-in e conclui o agendamento (antes da inaptidão: o check-in reavalia)', async () => {
+    moveOpenAppointmentsToNow()
     await page.goto('/admin')
     await page.click('button:has-text("Check-in")')
     await expect(page.locator('button:has-text("Concluir")')).toBeVisible()
@@ -243,7 +245,7 @@ test('fluxo completo: bootstrap admin, unidade, campanha, doador, agendamento, a
     await form
       .getByLabel('Motivo', { exact: true })
       .selectOption({ label: 'Tatuagem, maquiagem definitiva ou piercing' })
-    const today = new Date().toISOString().slice(0, 10)
+    const today = businessDateIn(0)
     await form.getByLabel('Data de início', { exact: true }).fill(today)
     await form.getByRole('button', { name: 'Registrar', exact: true }).click()
     await expect(page.getByText('Inaptidão registrada.')).toBeVisible()
@@ -290,6 +292,13 @@ function validCpf(seed: number): string {
   return digits.join('')
 }
 
+/** Dia de Brasília (AAAA-MM-DD) daqui a `days` dias: em UTC, o dia vira às 21h. */
+function businessDateIn(days: number): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
+    new Date(Date.now() + days * 24 * 3600 * 1000),
+  )
+}
+
 /** O "Sair" fica no menu da conta (o botão com o nome no topo). */
 async function logout(page: Page): Promise<void> {
   await page.locator('button[aria-haspopup="menu"]').click()
@@ -299,16 +308,13 @@ async function logout(page: Page): Promise<void> {
 
 /**
  * Preenche e envia o formulário de "Agendar doação" daqui a `days` dias (no dia de Brasília), no
- * horário informado ou, sem ele, no primeiro horário disponível.
+ * horário informado.
  */
-async function scheduleDonation(page: Page, unitName: string, days: number, time?: string): Promise<void> {
+async function scheduleDonation(page: Page, unitName: string, days: number, time: string): Promise<void> {
   await expect(page.getByRole('option', { name: `${unitName} - São Paulo/SP` })).toBeAttached()
   await page.getByLabel('Unidade de coleta', { exact: true }).selectOption({ label: `${unitName} - São Paulo/SP` })
-  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
-    new Date(Date.now() + days * 24 * 3600 * 1000),
-  )
-  await page.getByLabel('Data', { exact: true }).fill(date)
-  await page.getByLabel('Horário', { exact: true }).selectOption(time ?? { index: 0 })
+  await page.getByLabel('Data', { exact: true }).fill(businessDateIn(days))
+  await page.getByLabel('Horário', { exact: true }).selectOption(time)
   await page.click('button:has-text("Confirmar agendamento")')
 }
 

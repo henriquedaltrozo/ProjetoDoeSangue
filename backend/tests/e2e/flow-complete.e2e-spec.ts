@@ -169,6 +169,13 @@ describe('Fluxo completo (e2e via gateway)', () => {
   let dbAuth: Client;
   let http: AxiosInstance;
 
+  /** O check-in só vale no dia do agendamento: trazê-lo para agora faz o teste passar a qualquer hora. */
+  const moveAppointmentToNow = (id: string) =>
+    dbScheduling.query('UPDATE scheduling.appointments SET "dateTime" = $2 WHERE id = $1', [
+      id,
+      new Date(),
+    ]);
+
   const suffix = Date.now();
   const adminEmail = `admin.e2e.${suffix}@example.com`;
   const donorEmail = `donor.e2e.${suffix}@example.com`;
@@ -390,7 +397,9 @@ describe('Fluxo completo (e2e via gateway)', () => {
 
   it('doador agenda uma doação e tem a elegibilidade confirmada de forma síncrona', async () => {
     const slotMs = 30 * 60_000;
-    const dateTime = new Date(Math.ceil((Date.now() + 60_000) / slotMs) * slotMs).toISOString();
+    const dateTime = new Date(
+      Math.ceil((Date.now() + 2 * 3_600_000) / slotMs) * slotMs,
+    ).toISOString();
     const res = await http.post(
       '/appointments',
       { donorId, collectionUnitId: unitId, dateTime },
@@ -450,6 +459,7 @@ describe('Fluxo completo (e2e via gateway)', () => {
   });
 
   it('[admin] faz check-in e conclui o agendamento', async () => {
+    await moveAppointmentToNow(appointmentId);
     const checkin = await http.post(
       `/appointments/${appointmentId}/checkin`,
       {},
@@ -966,10 +976,7 @@ describe('Fluxo completo (e2e via gateway)', () => {
     });
 
     it('sem a conferência o check-in é recusado; com ela, grava quem conferiu e quando', async () => {
-      await dbScheduling.query(
-        'UPDATE scheduling.appointments SET "dateTime" = now() WHERE id = $1',
-        [minorAppointmentId],
-      );
+      await moveAppointmentToNow(minorAppointmentId);
       const url = `/appointments/${minorAppointmentId}/checkin`;
 
       const withoutBody = await http.post(url, undefined, admin());

@@ -104,12 +104,15 @@ cada um chegou. Também falha se aparecer qualquer erro no console
 do navegador durante o fluxo (foi assim que um bug real de logout - 401 por limpar o token antes
 da requisição sair - foi encontrado durante o desenvolvimento).
 
-Pré-requisitos: backend rodando e acessível em `VITE_API_URL`, enviando os e-mails para o
-Mailpit, e o Chromium do Playwright instalado (`npx playwright install chromium`, uma vez; ou
+Passa a qualquer hora do dia: usa a data de Brasília e, antes do check-in (que só vale no dia do
+agendamento), traz o agendamento para agora no banco da stack descartável
+(`e2e/support/database.ts`, que só alcança o container `doesangue-e2e-postgres-1`).
+
+Pré-requisitos: a stack descartável abaixo no ar, com os e-mails no Mailpit, e o Chromium do Playwright instalado (`npx playwright install chromium`, uma vez; ou
 aponte `PLAYWRIGHT_CHROMIUM_PATH` para um Chrome/Edge já instalado). Como o bootstrap do primeiro
 admin só funciona uma vez por banco "zerado" (ver a seção "Segurança: primeiro admin e variáveis" do `README.md` da raiz), rode contra um banco limpo.
 
-O jeito mais simples é a stack descartável de `docker-compose.e2e.yml` (na raiz): projeto e
+O teste usa a stack descartável de `docker-compose.e2e.yml` (na raiz): projeto e
 volumes próprios, que não tocam no banco do dia a dia, e e-mails sempre no Mailpit, mesmo que o
 `.env` aponte para um SMTP real:
 
