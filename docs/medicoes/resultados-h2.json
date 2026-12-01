@@ -1,39 +1,39 @@
 {
   "hipotese": "H2",
-  "executadoEm": "2026-11-30T23:49:08.698Z",
-  "casos": 57,
-  "aprovados": 57,
+  "executadoEm": "2026-12-01T01:56:36.823Z",
+  "casos": 52,
+  "aprovados": 52,
   "acertoPercentual": 100,
   "execucoes": [
     {
       "execucao": 1,
-      "casos": 57,
-      "aprovados": 57,
+      "casos": 52,
+      "aprovados": 52,
       "acertoPercentual": 100
     },
     {
       "execucao": 2,
-      "casos": 57,
-      "aprovados": 57,
+      "casos": 52,
+      "aprovados": 52,
       "acertoPercentual": 100
     },
     {
       "execucao": 3,
-      "casos": 57,
-      "aprovados": 57,
+      "casos": 52,
+      "aprovados": 52,
       "acertoPercentual": 100
     }
   ],
   "grupos": [
     {
       "grupo": "idade",
-      "casos": 21,
-      "aprovados": 21
+      "casos": 17,
+      "aprovados": 17
     },
     {
       "grupo": "idade, intervalo e limite anual no dia da doação agendada",
-      "casos": 7,
-      "aprovados": 7
+      "casos": 6,
+      "aprovados": 6
     },
     {
       "grupo": "peso mínimo (art. 40)",
@@ -58,9 +58,9 @@
   ],
   "sustentada": true,
   "suiteElegibilidade": {
-    "arquivos": 31,
-    "testes": 268,
-    "aprovados": 268,
+    "arquivos": 30,
+    "testes": 256,
+    "aprovados": 256,
     "falhas": 0
   }
 }

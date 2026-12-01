@@ -1,9 +1,9 @@
 # Casos de teste derivados da norma
 
-Gerado por `node docs/medicoes/h2-correcao.js --md` a partir de `assess-eligibility.norma.spec.ts`. Total: 57 casos.
+Gerado por `node docs/medicoes/h2-correcao.js --md` a partir de `assess-eligibility.norma.spec.ts`. Total: 52 casos.
 Os valores-limite de cada critério numérico são testados no valor imediatamente abaixo, no igual e no imediatamente acima.
 
-## idade (21/21)
+## idade (17/17)
 
 - [x] idade mínima (com consentimento do responsável): 15 anos e 364 dias (um dia antes de completar 16)
 - [x] idade mínima (com consentimento do responsável): exatamente 16 anos hoje
@@ -12,13 +12,9 @@ Os valores-limite de cada critério numérico são testados no valor imediatamen
 - [x] menores de 18: 17 anos, responsável informado mas termo não confirmado
 - [x] menores de 18: 18 anos hoje: não precisa mais do responsável
 - [x] menor apto recebe o aviso para levar o termo assinado
-- [x] idade máxima (já doou, não regular): 69 anos, 11 meses e 29 dias (véspera dos 70 anos)
-- [x] idade máxima (já doou, não regular): exatamente 70 anos hoje
-- [x] idade máxima (já doou, não regular): 70 anos e 1 dia
-- [x] 70 anos ou mais: doador regular sem avaliação médica
-- [x] 70 anos ou mais: doador regular com avaliação médica favorável
-- [x] 70 anos ou mais: avaliação de 12 meses atrás menos um dia: ainda vale hoje (último dia)
-- [x] 70 anos ou mais: avaliação de exatamente 12 meses atrás: venceu
+- [x] idade máxima (já doou): 69 anos, 11 meses e 29 dias (véspera dos 70 anos)
+- [x] idade máxima (já doou): exatamente 70 anos hoje
+- [x] idade máxima (já doou): 70 anos e 1 dia
 - [x] primeira doação (nunca doou): 60 anos, 11 meses e 29 dias (véspera dos 61 anos)
 - [x] primeira doação (nunca doou): exatamente 61 anos hoje
 - [x] primeira doação (nunca doou): 61 anos e 1 dia
@@ -27,12 +23,11 @@ Os valores-limite de cada critério numérico são testados no valor imediatamen
 - [x] de 61 a 69 anos pode doar quem tem doação registrada só depois dos 61 (não é a primeira)
 - [x] de 61 a 69 anos não pode doar quem declarou nunca ter doado
 
-## idade, intervalo e limite anual no dia da doação agendada (7/7)
+## idade, intervalo e limite anual no dia da doação agendada (6/6)
 
 - [x] quem tem 69 anos hoje e agenda para depois dos 70 doaria com 70
 - [x] quem tem 60 anos, nunca doou e agenda para depois dos 61 cai na regra da primeira doação
 - [x] quem tem 15 anos e agenda para depois dos 16 pode doar
-- [x] a avaliação médica precisa valer no dia da doação
 - [x] um dia de doação no passado é ignorado (vale hoje)
 - [x] intervalo mínimo: conta até o dia da doação, não até hoje
 - [x] limite anual: a doação mais antiga sai da janela de 12 meses até o dia da doação

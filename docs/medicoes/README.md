@@ -12,7 +12,7 @@ critério de aceitação e um instrumento aqui. Os resultados brutos (`resultado
 | H5 | itens da lista de verificação da LGPD atendidos e demonstrados | `lgpd-h5.js` | `resultados-h5.json` | sim |
 | Todas | situação de cada hipótese segundo os critérios | `sintese.js` | `resultados-sintese.json` | não (lê os resultados) |
 
-Os resultados de H4, capacidade e H5 foram medidos em 30/11/2026, às 21h03 (Brasília), sobre a versão final do código, com os dados de
+Os resultados de H4, capacidade e H5 foram medidos em 30/11/2026, às 22h57 (Brasília), sobre a versão final do código, com os dados de
 saúde cifrados (migration `1763300000000-encrypt-health-data`), a versão do termo obrigatória, o motivo do cancelamento
 cifrado, a conferência do termo do responsável no check-in e o fluxo de exclusão corrigido, já com o projeto padronizado
 no Node 24 (`.nvmrc`). O ambiente foi o WSL2 (kernel 6.6) com Ubuntu 24.04.4, limitado a 2 núcleos e 8 GB pelo
@@ -65,10 +65,10 @@ Os serviços também leem o `.env` da raiz do repositório. Por isso o `env-test
 sem isso, credenciais de um SMTP real guardadas no `.env` seriam usadas contra o servidor de captura, que não aceita login,
 e nenhum e-mail chegaria (erro "535 Authentication not implemented" no log do notification-service).
 
-Última medição: 30/11/2026, às 21h03, sobre o código descrito acima. H4, nas cinco execuções simultâneas com o limite
+Última medição: 30/11/2026, às 22h57, sobre o código descrito acima. H4, nas cinco execuções simultâneas com o limite
 padrão (5 e-mails/s): 250 de 250 agendamentos confirmados e 500 de 500 mensagens recebidas, sem perda nem duplicidade.
 Capacidade: 5
 aceitas e 15 recusadas. H5: 29 de 29 itens com o resultado esperado (H5 sustentada). H1 a H3 foram gerados de novo no
 mesmo dia, com Node.js 24, depois de a regra da primeira doação passar a seguir o art. 39, § 3º (limite de 60 anos, 11 meses e 29
-dias, só para quem nunca doou): 10 de 12 requisitos (83,3%), 57 de 57 casos da norma em 3 execuções, suíte de elegibilidade
-com 268 testes em 31 arquivos, e 10 para 6 etapas manuais.
+dias, só para quem nunca doou) e de nenhuma das quatro exceções da norma ser tratada: 10 de 12 requisitos (83,3%), 52 de 52 casos da norma em 3 execuções, suíte de elegibilidade
+com 256 testes em 30 arquivos, e 10 para 6 etapas manuais.

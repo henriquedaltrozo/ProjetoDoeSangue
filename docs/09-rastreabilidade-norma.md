@@ -28,12 +28,13 @@ de testes não é o total da suíte (49 casos distintos citados).
 
 **Cobertura (H1):** 10/12 = 83.3% (limiar de 80%). Os requisitos parciais não entram na contagem.
 
-## Exceções que dependem de avaliação médica (fora do universo)
+## Exceções que dependem de avaliação médica ou do responsável técnico (fora do universo)
 
 | Dispositivo | Exceção | Situação |
 |---|---|---|
-| art. 39, § 4º | idade fora da faixa por necessidade tecnicamente justificada | não implementada |
-| art. 39, § 5º | continuidade da doação acima dos 70 anos por doador de repetição, com avaliação médica registrada pela equipe (válida por 12 meses) | implementada (5 testes) |
-| art. 40, § 1º | aceitação de quem pesa menos de 50 kg, com ajuste do volume coletado | não implementada |
+| art. 38, caput | mais doações do que o limite anual, em circunstâncias especiais aprovadas pelo responsável técnico | não implementada |
+| art. 39, § 4º | menos de 16 anos, ou primeira doação a partir dos 61, por necessidade tecnicamente justificada, após avaliação médica | não implementada |
+| art. 39, § 5º | continuidade da doação acima dos 70 anos por doador de repetição, após avaliação médica | não implementada |
+| art. 40, § 1º | aceitação de quem pesa menos de 50 kg, após avaliação médica e com ajuste do volume coletado | não implementada |
 
-Se as três exceções entrassem no universo, a proporção seria 11/15 (73.3%).
+O sistema não trata nenhuma delas. Se as 4 exceções entrassem no universo, a proporção seria 10/16 (62.5%).

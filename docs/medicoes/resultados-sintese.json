@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-01T00:06:13.375Z",
+  "geradoEm": "2026-12-01T01:59:53.330Z",
   "hipoteses": [
     {
       "id": "H1",
@@ -17,7 +17,7 @@
       "criterios": [
         {
           "nome": "100% de classificações corretas nos casos da norma",
-          "valor": "57 de 57 (3 execuções)",
+          "valor": "52 de 52 (3 execuções)",
           "ok": true
         }
       ],

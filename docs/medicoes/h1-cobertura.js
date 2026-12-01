@@ -26,7 +26,6 @@ function main() {
     }
   };
   dados.requisitos.forEach(confere);
-  dados.excecoes.filter((e) => e.testes).forEach((e) => confere({ id: e.dispositivo, ...e }));
 
   const total = dados.requisitos.length;
   const implementados = dados.requisitos.filter((r) => r.situacao === 'implementado').length;
@@ -48,7 +47,7 @@ function main() {
     limiarPercentual: dados.limiarCobertura,
     sustentada: cobertura >= dados.limiarCobertura && problemas.length === 0,
     sensibilidade: {
-      comExcecoesPorAvaliacaoMedica: { implementados: implComExcecoes, total: totalComExcecoes, percentual: pct(implComExcecoes, totalComExcecoes) },
+      comExcecoes: { implementados: implComExcecoes, total: totalComExcecoes, percentual: pct(implComExcecoes, totalComExcecoes) },
     },
     itens: dados.requisitos.map((r) => ({ id: r.id, situacao: r.situacao, motivo: r.motivo, testes: r.testes.length })),
     problemas,
@@ -60,7 +59,7 @@ function main() {
     console.log(`${r.id.padEnd(4)} ${SITUACAO[r.situacao].padEnd(29)} ${String(r.motivo ?? '---').padEnd(36)} ${r.testes.length}`);
   }
   console.log(`\nC = ${implementados}/${total} = ${cobertura}% (limiar ${dados.limiarCobertura}%; ${parciais} parcial, fora da contagem)`);
-  console.log(`Com as ${dados.excecoes.length} exceções por avaliação médica no universo: ${implComExcecoes}/${totalComExcecoes} = ${pct(implComExcecoes, totalComExcecoes)}%`);
+  console.log(`Com as ${dados.excecoes.length} exceções da norma no universo: ${implComExcecoes}/${totalComExcecoes} = ${pct(implComExcecoes, totalComExcecoes)}%`);
   if (problemas.length) console.log(`\nINCONSISTÊNCIAS (${problemas.length}):\n- ${problemas.join('\n- ')}`);
   console.log(`\nH1: ${resultado.sustentada ? 'SUSTENTADA' : 'NÃO SUSTENTADA'}`);
 
@@ -77,7 +76,7 @@ function markdown(dados, r) {
     (q) => `| ${q.id} | ${q.criterio} | ${q.dispositivo} | ${q.motivo ? `\`${q.motivo}\`` : '---'} | ${q.testes.length} | ${SITUACAO[q.situacao]} |`,
   );
   const excecoes = dados.excecoes.map(
-    (e) => `| ${e.dispositivo} | ${e.descricao} | ${e.situacao === 'implementado' ? `implementada (${e.testes.length} testes)` : 'não implementada'} |`,
+    (e) => `| ${e.dispositivo} | ${e.descricao} | ${e.situacao === 'implementado' ? 'implementada' : 'não implementada'} |`,
   );
   return `# 09. Rastreabilidade entre a norma, as regras do motor e os testes
 
@@ -98,13 +97,13 @@ ${linhas.join('\n')}
 
 **Cobertura (H1):** ${r.implementados}/${r.requisitos} = ${r.coberturaPercentual}% (limiar de ${r.limiarPercentual}%). Os requisitos parciais não entram na contagem.
 
-## Exceções que dependem de avaliação médica (fora do universo)
+## Exceções que dependem de avaliação médica ou do responsável técnico (fora do universo)
 
 | Dispositivo | Exceção | Situação |
 |---|---|---|
 ${excecoes.join('\n')}
 
-Se as três exceções entrassem no universo, a proporção seria ${r.sensibilidade.comExcecoesPorAvaliacaoMedica.implementados}/${r.sensibilidade.comExcecoesPorAvaliacaoMedica.total} (${r.sensibilidade.comExcecoesPorAvaliacaoMedica.percentual}%).
+O sistema não trata nenhuma delas. Se as ${dados.excecoes.length} exceções entrassem no universo, a proporção seria ${r.sensibilidade.comExcecoes.implementados}/${r.sensibilidade.comExcecoes.total} (${r.sensibilidade.comExcecoes.percentual}%).
 `;
 }
 
